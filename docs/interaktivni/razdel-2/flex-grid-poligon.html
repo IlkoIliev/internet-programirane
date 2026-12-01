@@ -10,7 +10,13 @@
 body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
 header.top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
 header.top h1{margin:0;font-size:21px}
+.hright{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.fsb{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.fsb:hover{background:rgba(255,255,255,.12)}
+html:fullscreen body{overflow:auto}
 header.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+.msel{font-size:14px;display:flex;align-items:center;gap:6px}
+.msel select{font:inherit;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:#fff;color:var(--ink);max-width:min(80vw,360px)}
 .progress{font-size:14px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:14px}
 main.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px}
 @media (max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
@@ -40,6 +46,10 @@ code{font:13.5px Consolas,"DejaVu Sans Mono",monospace;background:#eef4f8;paddin
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .tools button{border:0;border-radius:7px;padding:6px 12px;background:var(--nav);color:#fff}
 .tools button.sec{background:#e7eef3;color:var(--ink)}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:start}
+.tools.side{flex-direction:column;align-items:stretch;margin:0}
+.tools.side button{padding:9px 12px;text-align:center}
+@media (max-width:640px){.editor{grid-template-columns:minmax(0,1fr)}.tools.side{flex-direction:row;flex-wrap:wrap}}
 textarea#code{width:100%;min-height:220px;font:13.5px/1.45 Consolas,"DejaVu Sans Mono",monospace;border:1px solid #8aa9bb;border-radius:8px;padding:8px 10px;color:var(--ink);background:#fbfdfe;resize:vertical;tab-size:2}
 details.html{margin-top:6px;font-size:14px}
 details.html pre{margin:6px 0 0;font:12.5px/1.45 Consolas,"DejaVu Sans Mono",monospace;background:#f4f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap;max-height:200px;overflow:auto}
@@ -64,14 +74,14 @@ iframe#preview{display:block;border:2px solid var(--nav);border-radius:6px;backg
     <h1>📐 Flex и Grid полигон</h1>
     <p>Подреди елементите с CSS и провери резултата при различни ширини на екрана.</p>
   </div>
-  <div class="progress" id="progress" aria-live="polite">Изпълнени мисии: 0 от 8</div>
+  <div class="hright">
+    <label class="msel">Мисия <select id="missionSel" aria-label="Избери мисия"></select></label>
+    <div class="progress" id="progress" aria-live="polite">Изпълнени мисии: 0 от 8</div>
+    <button type="button" class="fsb" id="fsb" aria-pressed="false" title="Цял екран (Esc – изход)">⛶ Цял екран</button>
+  </div>
 </header>
 <main class="wrap">
   <div>
-    <section class="card" aria-labelledby="h-m">
-      <h2 id="h-m">Мисии</h2>
-      <ul class="missions" id="missionList"></ul>
-    </section>
     <section class="card task" id="task" aria-live="polite"></section>
     <section class="card final" id="final" hidden>
       <h2>🎉 Всички мисии са изпълнени</h2>
@@ -84,28 +94,30 @@ iframe#preview{display:block;border:2px solid var(--nav);border-radius:6px;backg
     </section>
   </div>
   <div>
-    <section class="card" aria-labelledby="h-code">
-      <h2 id="h-code">1. CSS</h2>
-      <label for="code" class="small">Промени CSS. Прегледът се обновява, докато пишеш. „Приложи и провери“ (или Ctrl + Enter) проверява мисията.</label>
-      <textarea id="code" spellcheck="false"></textarea>
-      <details class="html"><summary>HTML и основните стилове на мисията (не се променят)</summary><pre id="htmlView"></pre></details>
-      <div class="tools">
-        <button type="button" id="apply">Приложи и провери</button>
-        <button type="button" class="sec" id="restore">Върни началния CSS на мисията</button>
-      </div>
-    </section>
     <section class="card" aria-labelledby="h-prev">
-      <h2 id="h-prev">2. Преглед</h2>
-      <div class="upr">
+      <h2 id="h-prev">1. Преглед</h2>
+      <div class="preview-wrap">
+        <div class="okno" id="okno"><iframe id="preview" title="Преглед на мисията" sandbox="allow-same-origin"></iframe></div>
+        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в описанието на мисията.</div>
+      </div>
+      <div class="upr" style="margin:10px 0 0">
         <label for="w">Ширина на екрана</label>
         <input type="range" id="w" min="320" max="1100" step="2" value="390">
         <output id="wOut" for="w"></output>
         <button type="button" data-w="390">390</button><button type="button" data-w="768">768</button><button type="button" data-w="1024">1024</button>
       </div>
-      <div class="preview-wrap">
-        <div class="okno" id="okno"><iframe id="preview" title="Преглед на мисията" sandbox="allow-same-origin"></iframe></div>
-        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в описанието на мисията.</div>
+    </section>
+    <section class="card" aria-labelledby="h-code">
+      <h2 id="h-code">2. CSS</h2>
+      <label for="code" class="small">Промени CSS. Прегледът се обновява, докато пишеш. „Приложи и провери“ (или Ctrl + Enter) проверява мисията.</label>
+      <div class="editor">
+        <textarea id="code" spellcheck="false"></textarea>
+        <div class="tools side">
+          <button type="button" id="apply">Приложи и провери</button>
+          <button type="button" class="sec" id="restore">Върни началния CSS на мисията</button>
+        </div>
       </div>
+      <details class="html"><summary>HTML и основните стилове на мисията (не се променят)</summary><pre id="htmlView"></pre></details>
     </section>
   </div>
 </main>
@@ -376,7 +388,9 @@ async function at(w) {
   return { c, items: [...k.children].map(e => e.getBoundingClientRect()), cs: win.getComputedStyle(k), doc: d, iw: win.innerWidth };
 }
 function renderList() {
-  $("missionList").innerHTML = MISSIONS.map((m, i) => `<li><button type="button" data-i="${i}" class="${state.done[i] ? "done" : ""}" ${i === state.cur ? 'aria-current="step"' : ""} aria-label="Мисия ${i + 1}: ${esc(m.title)}${state.done[i] ? " (изпълнена)" : ""}">${i + 1}</button></li>`).join("");
+  const sel = $("missionSel");
+  sel.innerHTML = MISSIONS.map((m, i) => `<option value="${i}">${i + 1}. ${esc(m.title)}${state.done[i] ? " ✓" : ""}</option>`).join("");
+  sel.value = String(state.cur);
   const n = state.done.filter(Boolean).length;
   $("progress").textContent = `Изпълнени мисии: ${n} от ${MISSIONS.length}`;
   $("final").hidden = n !== MISSIONS.length;
@@ -420,7 +434,7 @@ function goto(i, save = true) {
   state.cur = i; codeEl.value = state.code[i];
   renderList(); renderTask(); loadFrame().then(drawScale);
 }
-$("missionList").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) goto(+b.dataset.i); });
+$("missionSel").addEventListener("change", e => goto(+e.target.value));
 $("task").addEventListener("click", e => {
   const b = e.target.closest("button[data-j]");
   if (b && state.predicted[state.cur] === null) {
@@ -441,6 +455,14 @@ document.querySelectorAll(".upr button[data-w]").forEach(b => b.addEventListener
 new ResizeObserver(drawScale).observe(okno);
 codeEl.value = state.code[0];
 renderList(); renderTask(); loadFrame().then(drawScale);
+</script>
+<script>
+(function () {
+  var b = document.getElementById("fsb");
+  if (!document.fullscreenEnabled) { b.hidden = true; return; }
+  b.addEventListener("click", function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
+  document.addEventListener("fullscreenchange", function () { var on = !!document.fullscreenElement; b.setAttribute("aria-pressed", on); b.textContent = on ? "✕ Изход от цял екран" : "⛶ Цял екран"; b.title = on ? "Изход от цял екран (Esc)" : "Цял екран (Esc – изход)"; });
+})();
 </script>
 </body>
 </html>

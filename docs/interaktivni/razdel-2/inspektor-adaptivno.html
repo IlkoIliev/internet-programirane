@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инспектор на адаптивността</title>
+<style>
+:root{--fs:15px;--ink:#1f2937;--nav:#174967;--line:#d0d7de;--bar:#f1f3f4;--sel:#d2e3fc;--hov:#e8f0fe;--blue:#1a73e8;--tag:#881280;--attr:#994500;--val:#1a1aa6;--prop:#c80000;--ok:#1b7a3d;--okbg:#e8f6ec;--bad:#b3261e;--badbg:#fdecea;--accent:#ffb62e;--mono:Consolas,"DejaVu Sans Mono",Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:var(--fs)/1.45 Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;min-height:620px}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+code{font-family:var(--mono);font-size:.92em;background:#eef2f6;padding:0 3px;border-radius:3px}
+/* горна лента */
+header.top{background:var(--nav);color:#fff;display:flex;align-items:center;gap:10px 18px;padding:6px 12px;flex-wrap:wrap}
+header.top h1{margin:0;font-size:1.15em}
+.groups{display:flex;flex-wrap:wrap;gap:4px}
+.groups button{border:0;border-radius:6px;padding:4px 12px;background:rgba(255,255,255,.12);color:#fff}
+.groups button[aria-pressed="true"]{background:#fff;color:var(--nav);font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 280px;min-width:0}
+.tabs button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:6px;padding:3px 9px;font-size:.9em}
+.tabs button[aria-current="true"]{background:#fff;color:var(--nav);font-weight:700}
+.tabs button.done::after{content:" ✓";color:#7ee2a0}
+.tabs button[aria-current="true"].done::after{color:var(--ok)}
+.zoom{display:flex;gap:4px;align-items:center;font-size:.85em}
+.zoom button{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:5px;padding:1px 8px}
+/* лента на мисията */
+.mission{display:flex;gap:10px 18px;align-items:flex-start;padding:7px 12px;background:#fffaf0;border-bottom:1px solid #f0dfb8;flex-wrap:wrap}
+.mission .txt{flex:1 1 520px;min-width:0}
+.mission h2{margin:0;font-size:1.05em;color:var(--nav)}
+.mission h2 small{font-weight:400;color:#6b7280;margin-left:6px}
+.mission p{margin:2px 0}
+.mission .task{margin-top:3px}
+.mission.folded .intro{display:none}
+.mission .act{display:flex;flex-direction:column;gap:5px;flex:0 1 380px;min-width:240px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px}
+.btn.pri{background:var(--nav);border-color:var(--nav);color:#fff}
+.fb{padding:5px 9px;border-radius:6px;font-size:.92em}
+.fb:empty{display:none}
+.fb.ok{background:var(--okbg);border-left:4px solid var(--ok)}
+.fb.bad{background:var(--badbg);border-left:4px solid var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px;font-size:.88em}
+.chips .lbl{font-family:var(--mono);color:var(--prop);margin-left:6px}
+.chips .lbl:first-child{margin-left:0}
+.chips button{font-family:var(--mono);font-size:.95em;border:1px solid #c9d3dd;background:#f8fafc;border-radius:12px;padding:0 8px}
+.chips button[aria-pressed="true"]{background:var(--sel);border-color:var(--blue)}
+/* преглед */
+.preview{display:flex;flex-direction:column;min-height:120px;height:44vh;border-bottom:1px solid var(--line)}
+.devbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:4px 10px;background:var(--bar);border-bottom:1px solid var(--line);font-size:.88em}
+.devbar input[type=number]{width:5.2em;padding:1px 4px}
+.devbar input[type=range]{width:180px}
+.devbar .info{margin-left:auto;font-family:var(--mono);color:#374151}
+.devbar .pick[aria-pressed="true"]{background:var(--sel);border-color:var(--blue)}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#e5e7eb;background-image:linear-gradient(45deg,#dde1e6 25%,transparent 25%,transparent 75%,#dde1e6 75%),linear-gradient(45deg,#dde1e6 25%,transparent 25%,transparent 75%,#dde1e6 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.screen{position:absolute;top:8px;left:50%;box-shadow:0 0 0 1px #9ca3af,0 2px 10px rgba(0,0,0,.2);background:#fff;overflow:hidden}
+.screen iframe{border:0;display:block;transform-origin:0 0;background:#fff}
+.ov{position:absolute;inset:0;pointer-events:none}
+.ov .box{position:absolute;background:rgba(111,168,220,.35);outline:1px solid rgba(26,115,232,.9)}
+.ov .sel{position:absolute;outline:2px solid var(--blue)}
+.ov .item{position:absolute;outline:1px dashed #a142f4}
+.ov .tip{position:absolute;background:#333;color:#fff;font:12px var(--mono);padding:1px 6px;border-radius:3px;white-space:nowrap}
+/* сплитер */
+.split{height:7px;background:var(--bar);border-bottom:1px solid var(--line);cursor:row-resize;display:flex;justify-content:center;align-items:center}
+.split::before{content:"";width:40px;height:3px;border-radius:2px;background:#b6bec8}
+/* долни панели */
+.panels{flex:1;min-height:200px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.panel + .panel{border-left:1px solid var(--line)}
+.ptabs{display:flex;gap:2px;background:var(--bar);border-bottom:1px solid var(--line);padding:0 6px;align-items:flex-end}
+.ptabs button{border:0;background:transparent;padding:5px 10px;border-bottom:2px solid transparent;color:#374151;font-size:.9em}
+.ptabs button[aria-selected="true"]{border-bottom-color:var(--blue);color:#111;font-weight:700}
+.ptabs .hint{margin-left:auto;font-size:.8em;color:#6b7280;padding:5px 4px}
+.pbody{flex:1;min-height:0;overflow:auto;position:relative}
+.pbody[hidden]{display:none}
+textarea.code{width:100%;height:100%;border:0;resize:none;padding:8px 10px;font:calc(var(--fs) - 1px)/1.5 var(--mono);color:#111;background:#fff;tab-size:2;white-space:pre;overflow:auto}
+textarea.code:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.csswrap{display:flex;flex-direction:column;height:100%}
+.csswrap textarea{flex:1;min-height:80px}
+.mq{display:flex;flex-wrap:wrap;gap:4px 6px;padding:5px 8px;border-bottom:1px solid var(--line);background:#fafbfc;font-size:.85em}
+.mq:empty{display:none}
+.mq span{font-family:var(--mono);padding:0 6px;border-radius:10px;border:1px solid}
+.mq .on{color:var(--ok);border-color:#9fd3b0;background:var(--okbg)}
+.mq .off{color:#6b7280;border-color:#d1d5db;background:#f3f4f6;text-decoration:line-through}
+.warn{padding:4px 8px;background:#fff7e0;border-top:1px solid #f0dfb8;font-size:.88em}
+.warn:empty{display:none}
+/* дърво */
+.tree{font:calc(var(--fs) - 1px)/1.55 var(--mono);padding:4px 0;margin:0;list-style:none}
+.tree ul{list-style:none;margin:0;padding-left:16px}
+.tree .row{display:block;white-space:nowrap;padding:0 6px 0 4px;cursor:default;border-radius:2px}
+.tree .row:hover{background:var(--hov)}
+.tree .row.sel{background:var(--sel)}
+.tree .caret{display:inline-block;width:14px;color:#6b7280;cursor:pointer;user-select:none}
+.tree .t{color:var(--tag)}.tree .a{color:var(--attr)}.tree .v{color:var(--val)}
+.tree .txt{color:#374151}
+.tree .badge{font:11px Arial,sans-serif;border:1px solid #c4c7c5;border-radius:8px;padding:0 5px;margin-left:6px;background:#f1f3f4;color:#444;cursor:pointer}
+.tree .badge.on{background:#e9d7fe;border-color:#a142f4;color:#5b1aa6}
+.tree .eq{color:#6b7280;margin-left:6px}
+/* избран елемент */
+.styles{padding:6px 10px;font:calc(var(--fs) - 1px)/1.5 var(--mono)}
+.styles h3{font:700 .85em Arial,sans-serif;color:#555;margin:8px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+.rule{border-bottom:1px solid #eceff1;padding:3px 0 5px}
+.rule .mqh{color:#6b7280;font-size:.92em}
+.rule .sl{color:#111}
+.rule .d{padding-left:16px}
+.rule .d .p{color:var(--prop)}
+.rule.inactive{opacity:.5}
+.rule.inactive .mqh::after{content:"  ← условието не е изпълнено, правилото не действа";font-family:Arial,sans-serif;font-style:italic}
+.rule .src{float:right;color:#6b7280;font-size:.85em;font-family:Arial,sans-serif}
+table.comp{border-collapse:collapse;font-size:.95em}
+table.comp td{padding:1px 10px 1px 0;vertical-align:top}
+table.comp td:first-child{color:var(--prop)}
+.empty{color:#6b7280;font-family:Arial,sans-serif;padding:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:900px){
+  body{height:auto}
+  .panels{grid-template-columns:minmax(0,1fr);min-height:auto}
+  .panel{height:340px}
+  .panel + .panel{border-left:0;border-top:1px solid var(--line)}
+  .split{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>📱 Инспектор на адаптивността</h1>
+  <div class="groups" role="group" aria-label="Тема" id="groups"></div>
+  <nav class="tabs" id="tabs" aria-label="Примери"></nav>
+  <div class="zoom" aria-label="Размер на текста"><span>Текст</span><button id="zm" title="По-малък текст">A−</button><button id="zp" title="По-голям текст">A+</button><button id="fsb" title="Цял екран (Esc – изход)" aria-pressed="false">⛶ Цял екран</button></div>
+</header>
+
+<section class="mission" aria-live="polite">
+  <div class="txt" id="mtxt"></div>
+  <div class="act">
+    <div class="btnrow">
+      <button class="btn pri" id="check" title="Ctrl + Enter">Провери задачата</button>
+      <button class="btn" id="reset">Върни примера</button>
+      <button class="btn" id="fold" aria-expanded="true" title="Скрий обяснението, за да има повече място за прегледа">▴ Скрий обяснението</button>
+    </div>
+    <div class="fb" id="fb"></div>
+  </div>
+</section>
+
+<section class="preview" id="preview" aria-label="Преглед">
+  <div class="devbar">
+    <label>Устройство
+      <select id="preset">
+        <option value="390x700">Телефон – портрет (390 × 700)</option>
+        <option value="700x390">Телефон – пейзаж (700 × 390)</option>
+        <option value="768x1024">Таблет – портрет (768 × 1024)</option>
+        <option value="1024x768">Таблет – пейзаж (1024 × 768)</option>
+        <option value="1280x720">Лаптоп (1280 × 720)</option>
+        <option value="">Свободно</option>
+      </select>
+    </label>
+    <label>Ширина <input type="range" id="wr" min="320" max="1400" step="1"></label>
+    <input type="number" id="w" min="200" max="2000" aria-label="Ширина в px"> ×
+    <input type="number" id="h" min="200" max="2000" aria-label="Височина в px">
+    <label>Мащаб <select id="fit"><option value="fit">Побери целия екран</option><option value="1">100 % (превъртане)</option></select></label>
+    <button class="btn" id="rot" title="Завърти: размени ширина и височина">⟲ Завърти</button>
+    <button class="btn pick" id="pick" aria-pressed="false" title="Щракни елемент в прегледа, за да го избереш">⬚ Избери елемент</button>
+    <span class="info" id="info"></span>
+  </div>
+  <div class="stage" id="stage">
+    <div class="screen" id="screen"><iframe id="frame" title="Преглед на примера" sandbox="allow-same-origin"></iframe><div class="ov" id="ov"></div></div>
+  </div>
+</section>
+<div class="split" id="split" role="separator" aria-orientation="horizontal" aria-label="Промени височината на прегледа" tabindex="0"></div>
+
+<section class="panels">
+  <div class="panel">
+    <div class="ptabs" role="tablist">
+      <button role="tab" aria-selected="true" data-p="tree">Елементи</button>
+      <button role="tab" aria-selected="false" data-p="html">HTML (редактирай)</button>
+      <span class="hint" id="lhint">Посочи ред – елементът светва горе</span>
+    </div>
+    <div class="pbody" id="p-tree" role="tabpanel"><ul class="tree" id="tree"></ul></div>
+    <div class="pbody" id="p-html" role="tabpanel" hidden><textarea class="code" id="html" spellcheck="false" aria-label="HTML код на примера"></textarea></div>
+  </div>
+  <div class="panel">
+    <div class="ptabs" role="tablist">
+      <button role="tab" aria-selected="true" data-p="css">CSS (редактирай)</button>
+      <button role="tab" aria-selected="false" data-p="el">Избран елемент</button>
+      <span class="hint">Промените се виждат веднага</span>
+    </div>
+    <div class="pbody" id="p-css" role="tabpanel">
+      <div class="csswrap">
+        <div class="mq" id="mq" aria-label="Медийни заявки и дали условието им е изпълнено"></div>
+        <textarea class="code" id="css" spellcheck="false" aria-label="CSS код на примера"></textarea>
+        <div class="warn" id="warn"></div>
+      </div>
+    </div>
+    <div class="pbody" id="p-el" role="tabpanel" hidden><div class="styles" id="el"></div></div>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ====== Примерите ====== */
+const BASE = `body { margin: 8px; font-family: Arial, sans-serif; }`;
+
+const FLEX_CSS = (cont, item = "") => `.flex-container {
+${cont}
+}
+
+.flex-item {
+  background-color: coral;
+  padding: 10px;
+  margin: 5px;${item}
+}`;
+const ITEMS = n => `<div class="flex-container">\n${Array.from({length: n}, (_, i) => `  <div class="flex-item">Елемент ${i + 1}</div>`).join("\n")}\n</div>`;
+
+const MEDIA_HTML = `<h1>Медийни заявки</h1>
+<p>Цветът на фона показва кое правило действа в момента.</p>
+<p>Промени ширината и височината горе или натисни <b>⟲ Завърти</b>.</p>`;
+
+const GRID_HTML = `<div class="grid-container">
+  <div class="header">Заглавие</div>
+  <div class="sidebar">Странична лента</div>
+  <div class="main">Основно съдържание</div>
+  <div class="extra">Допълнителна информация</div>
+  <div class="footer">Футър</div>
+</div>`;
+const GRID_COLORS = `.header {
+  background-color: lightblue;
+  text-align: center;
+  padding: 20px;
+}
+
+.sidebar {
+  background-color: lightcoral;
+  padding: 20px;
+}
+
+.main {
+  background-color: lightgreen;
+  padding: 20px;
+}
+
+.extra {
+  background-color: lightgoldenrodyellow;
+  padding: 20px;
+}
+
+.footer {
+  background-color: lightgray;
+  text-align: center;
+  padding: 20px;
+}`;
+
+const GRID_SPAN = GRID_COLORS.replace(/(\.header \{[^}]*padding: 20px;)/, "$1\n  grid-column: 1 / -1; /* Обхваща всички колони */").replace(/(\.footer \{[^}]*padding: 20px;)/, "$1\n  grid-column: 1 / -1; /* Обхваща всички колони */");
+const RGB = {lightblue: "rgb(173, 216, 230)", lightgreen: "rgb(144, 238, 144)", lightyellow: "rgb(255, 255, 224)", lightcoral: "rgb(240, 128, 128)", white: "rgba(0, 0, 0, 0)"};
+const bg = d => getComputedStyle(d.body).backgroundColor;
+const R = e => e.getBoundingClientRect();
+const near = (a, b, t = 2) => Math.abs(a - b) <= t;
+const $$ = (d, s) => [...d.querySelectorAll(s)];
+const sz = (w, h) => `${w} × ${h}`;
+const colorName = c => c === "rgb(255, 255, 255)" ? "white" : c === "rgba(0, 0, 0, 0)" ? "без цвят (бял)" : Object.keys(RGB).find(k => RGB[k] === c) || c;
+
+const MISSIONS = [
+/* ---------- Медийни заявки ---------- */
+{ g: "media", title: "min-width и max-width", slide: "10", size: [390, 700],
+  intro: `Условието <code>max-width: 768px</code> е изпълнено при ширина <b>до</b> 768 px, а <code>min-width: 1024px</code> – <b>от</b> 1024 px нагоре. Плъзни ширината и следи лентата над CSS кода: ✓ значи, че условието е изпълнено.`,
+  task: `Между 769 и 1023 px няма правило и фонът е бял – „дупка“. Направи така, че <b>всяка</b> ширина да има цвят: до 768 px – <code>lightblue</code>, от 769 до 1023 px – <code>lightyellow</code>, от 1024 px – <code>lightgreen</code>.`,
+  html: MEDIA_HTML,
+  css: `body {
+  background-color: white;
+}
+
+@media (max-width: 768px) {
+  body {
+    background-color: lightblue;
+  }
+}
+
+@media (min-width: 1024px) {
+  body {
+    background-color: lightgreen;
+  }
+}`,
+  async check(at) {
+    for (const [w, c] of [[400, "lightblue"], [768, "lightblue"], [769, "lightyellow"], [900, "lightyellow"], [1023, "lightyellow"], [1024, "lightgreen"], [1280, "lightgreen"]]) {
+      const d = await at(w, 700), got = bg(d);
+      if (got !== RGB[c]) return [false, `При ширина ${w} px фонът е <code>${colorName(got)}</code>, а трябва да е <code>${c}</code>.`];
+    }
+    return [true, "Няма „дупка“: при всяка ширина действа точно едно правило."];
+  } },
+{ g: "media", title: "orientation", slide: "12–13", size: [700, 390],
+  intro: `<code>orientation: portrait</code> – височината е по-голяма от ширината (или равна); <code>landscape</code> – ширината е по-голяма. Натисни <b>⟲ Завърти</b> и виж как се сменя надписът.`,
+  task: `В пейзажен режим подреди трите снимки <b>в един ред</b>, а в портретен – <b>една под друга</b>.`,
+  html: `<p>Ориентация: <b class="rezhim"></b></p>
+<div class="snimki">
+  <div class="snimka">Снимка 1</div>
+  <div class="snimka">Снимка 2</div>
+  <div class="snimka">Снимка 3</div>
+</div>`,
+  css: `.rezhim::after {
+  content: "портрет";
+}
+
+.snimka {
+  background-color: coral;
+  height: 80px;
+  margin: 5px;
+  padding: 10px;
+}
+
+@media (orientation: portrait) {
+  body {
+    font-size: 16px;
+  }
+}
+
+@media (orientation: landscape) {
+  body {
+    font-size: 18px;
+  }
+
+  .rezhim::after {
+    content: "пейзаж";
+  }
+}`,
+  async check(at) {
+    for (const [w, h] of [[700, 390], [1024, 768]]) {
+      const d = await at(w, h), s = $$(d, ".snimka").map(R);
+      if (!(near(s[0].top, s[1].top) && near(s[1].top, s[2].top) && s[0].left < s[1].left && s[1].left < s[2].left)) return [false, `При ${sz(w, h)} (пейзаж) снимките не са в един ред.`];
+    }
+    for (const [w, h] of [[390, 700], [768, 1024]]) {
+      const d = await at(w, h), s = $$(d, ".snimka").map(R);
+      if (!(near(s[0].left, s[1].left) && s[1].top >= s[0].bottom - 1 && s[2].top >= s[1].bottom - 1)) return [false, `При ${sz(w, h)} (портрет) снимките не са една под друга.`];
+    }
+    return [true, "Подредбата следва ориентацията на екрана."];
+  } },
+{ g: "media", title: "resolution", slide: "11", size: [390, 700],
+  intro: `<code>resolution</code> проверява <b>плътността на пикселите</b>: <code>1dppx</code> = <code>96dpi</code> (обикновен екран), <code>2dppx</code> = <code>192dpi</code>. Плътността не зависи от ширината – тя е на <b>твоя</b> екран и е показана горе вдясно. <i>Уточнение към слайда:</i> <code>img { max-width: 100%; }</code> се задава за <b>всички</b> екрани, не само за висока плътност; за по-остри снимки на такива екрани се използва <code>srcset</code>.`,
+  task: `Промени условието така, че на <b>твоя</b> екран да се покаже надписът „висока плътност“. Подсказка: виж числото <code>dppx</code> горе вдясно.`,
+  html: `<p>Този екран е: <b class="ekran"></b></p>
+<p>Една и съща страница изглежда различно остра на различни екрани.</p>`,
+  css: `.ekran::after {
+  content: "обикновена плътност";
+}
+
+@media (min-resolution: 192dpi) {
+  .ekran::after {
+    content: "висока плътност";
+  }
+}`,
+  async check(at) {
+    const d = await at(390, 700), c = getComputedStyle(d.querySelector(".ekran"), "::after").content;
+    if (!/висока/.test(c)) return [false, `На твоя екран (${devicePixelRatio.toFixed(2)} dppx) все още се показва „обикновена плътност“.`];
+    if (!/@media[^{]*resolution/.test(d.getElementById("u").textContent)) return [false, "Използвай условие с <code>resolution</code>."];
+    return [true, `Условието е изпълнено при плътност ${devicePixelRatio.toFixed(2)} dppx.`];
+  } },
+{ g: "media", title: "and", slide: "15", size: [1024, 768],
+  intro: `<code>and</code> свързва условия, които трябва да са изпълнени <b>едновременно</b>. Тук: ширина поне 768 px <b>и</b> пейзажна ориентация.`,
+  task: `Промени заявката така, че синият фон да се показва при ширина <b>от 600 px нагоре</b>, но <b>само в портретен</b> режим.`,
+  html: MEDIA_HTML,
+  css: `@media (min-width: 768px) and (orientation: landscape) {
+  body {
+    background-color: lightblue;
+  }
+}`,
+  async check(at) {
+    for (const [w, h, y] of [[390, 700, 0], [600, 900, 1], [768, 1024, 1], [1024, 768, 0], [700, 390, 0], [599, 900, 0]]) {
+      const d = await at(w, h), on = bg(d) === RGB.lightblue;
+      if (on !== !!y) return [false, `При ${sz(w, h)} фонът ${on ? "е син, а не трябва" : "не е син, а трябва"}.`];
+    }
+    return [true, "И двете условия трябва да са изпълнени едновременно – точно това прави <code>and</code>."];
+  } },
+{ g: "media", title: "not", slide: "16", size: [390, 700],
+  intro: `<code>not</code> обръща условието: правилото действа, когато условието в скобите <b>не</b> е изпълнено. <code>not (min-width: 768px)</code> значи „по-тясно от 768 px“.`,
+  task: `Напиши <b>същото</b> условие <b>без</b> <code>not</code> – със синтаксис на диапазони (<code>width &lt; …</code>) или с <code>max-width</code>. Резултатът трябва да е същият при всяка ширина, включително 767 и 768 px.`,
+  html: MEDIA_HTML,
+  css: `@media not (min-width: 768px) {
+  body {
+    background-color: lightcoral;
+  }
+}`,
+  async check(at) {
+    const src = (await at(390, 700)).getElementById("u").textContent;
+    if (/@media[^{]*\bnot\b/.test(src)) return [false, "Условието още използва <code>not</code>."];
+    for (const [w, y] of [[390, 1], [767, 1], [768, 0], [1024, 0]]) {
+      const d = await at(w, 700), on = bg(d) === RGB.lightcoral;
+      if (on !== !!y) return [false, `При ${w} px фонът ${on ? "е червен, а не трябва" : "не е червен, а трябва"}.`];
+    }
+    return [true, "Същият резултат без <code>not</code>. Пробвай и <code>width &lt; 768px</code>, и <code>max-width: 767px</code>."];
+  } },
+{ g: "media", title: "запетая и or", slide: "17", size: [768, 1024],
+  intro: `Запетаята означава <b>„или“</b>: правилото действа, ако е изпълнено <b>поне едно</b> условие. <i>Уточнение към слайда:</i> днешните браузъри разбират и думата <code>or</code> – <code>@media (max-width: 480px) or (orientation: portrait)</code> дава същия резултат.`,
+  task: `Смени условието: зелен фон при ширина <b>до 480 px</b> <b>или</b> <b>от 1200 px</b> нагоре – без значение от ориентацията.`,
+  html: MEDIA_HTML,
+  css: `@media (max-width: 480px), (orientation: portrait) {
+  body {
+    background-color: lightgreen;
+  }
+}`,
+  async check(at) {
+    for (const [w, h, y] of [[390, 700, 1], [480, 700, 1], [700, 390, 0], [768, 1024, 0], [1024, 768, 0], [1199, 700, 0], [1200, 700, 1], [1280, 720, 1]]) {
+      const d = await at(w, h), on = bg(d) === RGB.lightgreen;
+      if (on !== !!y) return [false, `При ${sz(w, h)} фонът ${on ? "е зелен, а не трябва" : "не е зелен, а трябва"}.`];
+    }
+    return [true, "Правилото действа, когато е изпълнено поне едното условие."];
+  } },
+{ g: "media", title: "всички заедно", slide: "18", size: [1024, 768],
+  intro: `Сложно условие: <code>(min-width: 768px) and (orientation: landscape)</code> <b>или</b> <code>not (max-width: 480px)</code>. Провери го при няколко размера.`,
+  task: `Условието е по-сложно, отколкото трябва. Намери <b>едно-единствено</b> условие (без <code>and</code>, <code>not</code>, <code>or</code> и запетая), което дава <b>същия</b> резултат при всеки размер и ориентация. Подсказка: кога е изпълнена втората част?`,
+  html: MEDIA_HTML,
+  css: `@media (min-width: 768px) and (orientation: landscape), not (max-width: 480px) {
+  body {
+    font-size: 18px;
+    background-color: lightyellow;
+  }
+}`,
+  async check(at) {
+    const src = (await at(390, 700)).getElementById("u").textContent, m = src.match(/@media([^{]*)\{/);
+    if (!m) return [false, "Не намирам медийна заявка."];
+    if (/\band\b|\bnot\b|\bor\b|,/.test(m[1])) return [false, `Условието <code>${m[1].trim()}</code> още е сложно.`];
+    for (const w of [320, 480, 481, 600, 767, 768, 1024, 1280]) for (const h of [500, 1100]) {
+      const d = await at(w, h), on = bg(d) === RGB.lightyellow;
+      if (on !== (w > 480)) return [false, `При ${sz(w, h)} резултатът е различен от първоначалния.`];
+    }
+    return [true, "Първата част е излишна: всеки екран от 768 px нагоре вече е по-широк от 480 px."];
+  } },
+/* ---------- Flexbox ---------- */
+{ g: "flex", title: "display: flex", slide: "21", size: [768, 500],
+  intro: `<code>display: flex</code> се задава на <b>контейнера</b>. Децата му стават flex елементи и се подреждат по <b>главната ос</b> – по подразбиране хоризонтално (<code>flex-direction: row</code>). Посочи контейнера в „Елементи“ – значката <b>flex</b> показва, че е flex контейнер.`,
+  task: `Подреди елементите <b>в един ред</b>, като <b>Елемент 1 е най-вдясно</b>, а Елемент 3 – най-вляво. HTML не се променя.`,
+  html: ITEMS(3),
+  css: FLEX_CSS(`  background-color: lightblue;\n  min-height: 100px;`),
+  chips: [[".flex-container", "display", ["block", "flex"]], [".flex-container", "flex-direction", ["row", "row-reverse", "column", "column-reverse"]]],
+  async check(at) {
+    for (const w of [390, 1000]) {
+      const d = await at(w, 500), e = $$(d, ".flex-item").map(R);
+      if (!(near(e[0].top, e[1].top) && near(e[1].top, e[2].top))) return [false, `При ${w} px елементите не са в един ред.`];
+      if (!(e[0].left > e[1].left && e[1].left > e[2].left)) return [false, `При ${w} px Елемент 1 не е най-вдясно.`];
+    }
+    return [true, "<code>flex-direction: row-reverse</code> обръща посоката на главната ос."];
+  } },
+{ g: "flex", title: "flex-grow, shrink, basis", slide: "22–23", size: [1024, 500],
+  intro: `<code>flex-grow</code> – колко от <b>свободното</b> място взема елементът; <code>flex-shrink</code> – дали се свива, когато мястото не стига; <code>flex-basis</code> – начален размер. Краткият запис <code>flex: 1</code> означава <code>1 1 0</code> – началото е 0, затова се дели <b>цялото</b> място.`,
+  task: `Трите елемента да запълват реда, а <b>Елемент 2 да е точно два пъти по-широк</b> от другите при всяка ширина. Пробвай първо <code>flex-grow: 2</code> за <code>.special</code> и измери ширините в „Избран елемент“ – защо не са 1 : 2 : 1?`,
+  html: `<div class="flex-container">
+  <div class="flex-item">Елемент 1</div>
+  <div class="flex-item special">Елемент 2</div>
+  <div class="flex-item">Елемент 3</div>
+</div>`,
+  css: `.flex-container {
+  display: flex;
+  background-color: lightblue;
+}
+
+.flex-item {
+  background-color: coral;
+  padding: 10px 0;
+  margin: 5px;
+  text-align: center;
+  flex-grow: 1;
+}
+
+.special {
+}`,
+  chips: [[".flex-item", "flex-grow", ["0", "1"]], [".special", "flex-grow", ["1", "2"]], [".flex-item", "flex-basis", ["auto", "0", "200px"]]],
+  async check(at) {
+    for (const w of [400, 1000]) {
+      const d = await at(w, 500), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+      if (!near(e[2].right + 5, c.right, 2)) return [false, `При ${w} px елементите не запълват реда.`];
+      if (!(near(e[1].width, 2 * e[0].width, 2) && near(e[0].width, e[2].width, 2))) return [false, `При ${w} px ширините са ${e.map(x => Math.round(x.width)).join(" : ")} – не са 1 : 2 : 1.`];
+    }
+    return [true, "Разделено е цялото място 1 : 2 : 1 – с <code>flex: 1</code> и <code>flex: 2</code> (или <code>flex-basis: 0</code>)."];
+  } },
+{ g: "flex", title: "flex-wrap", slide: "24", size: [390, 700],
+  intro: `По подразбиране flex елементите са <b>в един ред</b> и се свиват (<code>flex-shrink: 1</code>), дори под своя <code>flex-basis</code>. <code>flex-wrap: wrap</code> им позволява да минат на <b>нов ред</b>, когато мястото не стига.`,
+  task: `Елементите да <b>не стават по-тесни от 150 px</b>: когато мястото не стига, да минават на нов ред. Провери при телефон, таблет и лаптоп.`,
+  html: ITEMS(8),
+  css: FLEX_CSS(`  display: flex;\n  background-color: lightblue;`, `\n  flex-basis: 150px;`),
+  chips: [[".flex-container", "flex-wrap", ["nowrap", "wrap"]], [".flex-item", "flex-grow", ["0", "1"]]],
+  async check(at) {
+    for (const w of [390, 768, 1280]) {
+      const d = await at(w, 600), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+      if (e.some(x => x.width < 149)) return [false, `При ${w} px има елемент, по-тесен от 150 px (${Math.round(Math.min(...e.map(x => x.width)))} px).`];
+      if (e.some(x => x.right > c.right + 1)) return [false, `При ${w} px елемент излиза извън контейнера.`];
+    }
+    return [true, "С <code>flex-wrap: wrap</code> елементите минават на нов ред, вместо да се свиват."];
+  } },
+{ g: "flex", title: "justify-content", slide: "25–28", size: [768, 500],
+  intro: `<code>justify-content</code> разпределя елементите по <b>главната</b> ос: <code>center</code> – в средата, <code>space-between</code> – равни разстояния <b>между</b> тях, <code>space-around</code> – равни разстояния <b>около</b> всеки, <code>space-evenly</code> – напълно равни разстояния. Пробвай стойностите отдолу.`,
+  task: `Първият елемент да е <b>вляво</b>, последният – <b>вдясно</b>, а разстоянията между елементите – <b>равни</b>.`,
+  html: ITEMS(3),
+  css: FLEX_CSS(`  display: flex;\n  justify-content: center; /* Центриране по хоризонтала */\n  background-color: lightblue;\n  height: 100px;`),
+  chips: [[".flex-container", "justify-content", ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"]]],
+  async check(at) {
+    for (const w of [390, 1000]) {
+      const d = await at(w, 500), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+      if (!near(e[0].left, c.left + 5)) return [false, `При ${w} px първият елемент не е долепен вляво.`];
+      if (!near(e[2].right, c.right - 5)) return [false, `При ${w} px последният елемент не е долепен вдясно.`];
+      if (!near(e[1].left - e[0].right, e[2].left - e[1].right)) return [false, `При ${w} px разстоянията не са равни.`];
+    }
+    return [true, "Това е <code>justify-content: space-between</code>."];
+  } },
+{ g: "flex", title: "align-items", slide: "25, 29–30", size: [768, 500],
+  intro: `<code>align-items</code> подравнява елементите по <b>напречната</b> ос – при ред това е вертикалата. По подразбиране е <code>stretch</code> (разтягане по цялата височина).`,
+  task: `<b>Перфектно центриране:</b> групата елементи да е точно в средата на контейнера – и хоризонтално, и вертикално.`,
+  html: ITEMS(3),
+  css: FLEX_CSS(`  display: flex;\n  align-items: center; /* Центриране по вертикала */\n  background-color: lightblue;\n  height: 200px;`),
+  chips: [[".flex-container", "align-items", ["stretch", "flex-start", "center", "flex-end"]], [".flex-container", "justify-content", ["flex-start", "center", "flex-end"]]],
+  async check(at) {
+    for (const w of [390, 1000]) {
+      const d = await at(w, 500), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+      const l = e[0].left - 5, r = e[2].right + 5, t = Math.min(...e.map(x => x.top)) - 5, b = Math.max(...e.map(x => x.bottom)) + 5;
+      if (!near((l + r) / 2, (c.left + c.right) / 2)) return [false, `При ${w} px групата не е в средата хоризонтално.`];
+      if (!near((t + b) / 2, (c.top + c.bottom) / 2) || near(b - t, c.height)) return [false, `При ${w} px групата не е в средата вертикално.`];
+    }
+    return [true, "<code>justify-content: center</code> + <code>align-items: center</code> – центриране по двете оси."];
+  } },
+{ g: "flex", title: "align-self", slide: "31–32", size: [768, 500],
+  intro: `<code>align-self</code> се задава на <b>един елемент</b> и надделява над <code>align-items</code> на контейнера – само за него.`,
+  task: `Елемент 1 остава горе. <b>Елемент 2</b> да е <b>долу</b>, а <b>Елемент 3</b> да е <b>разтегнат</b> по цялата височина.`,
+  html: `<div class="flex-container">
+  <div class="flex-item">Елемент 1</div>
+  <div class="flex-item special">Елемент 2</div>
+  <div class="flex-item">Елемент 3</div>
+</div>`,
+  css: FLEX_CSS(`  display: flex;\n  align-items: flex-start; /* По подразбиране всички се подравняват горе */\n  background-color: lightblue;\n  height: 200px;`) + `
+
+.flex-item.special {
+  /* Само Елемент 2 е центриран по вертикала */
+  align-self: center;
+}`,
+  chips: [[".flex-item.special", "align-self", ["auto", "flex-start", "center", "flex-end", "stretch"]]],
+  async check(at) {
+    const d = await at(768, 500), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+    if (!near(e[0].top, c.top + 5)) return [false, "Елемент 1 вече не е горе."];
+    if (!near(e[1].bottom, c.bottom - 5)) return [false, "Елемент 2 не е долу."];
+    if (!(near(e[2].top, c.top + 5) && near(e[2].bottom, c.bottom - 5))) return [false, "Елемент 3 не е разтегнат по цялата височина."];
+    return [true, "Всеки елемент има собствено <code>align-self</code>; Елемент 1 следва <code>align-items</code> на контейнера."];
+  } },
+{ g: "flex", title: "align-content", slide: "33–34", size: [390, 700],
+  intro: `При <b>няколко реда</b> (<code>flex-wrap: wrap</code>) <code>align-content</code> разпределя самите <b>редове</b> по напречната ос. При един ред няма ефект.`,
+  task: `Редовете да са <b>събрани плътно един до друг</b> в <b>долната</b> част на контейнера. Провери при телефон и таблет.`,
+  html: ITEMS(8),
+  css: FLEX_CSS(`  display: flex;\n  flex-wrap: wrap; /* Позволява редовете да се прехвърлят */\n  align-content: space-around; /* Равномерно разстояние около редовете */\n  background-color: lightblue;\n  height: 200px;`),
+  chips: [[".flex-container", "align-content", ["normal", "flex-start", "center", "flex-end", "space-between", "space-around"]]],
+  async check(at) {
+    for (const w of [390, 768]) {
+      const d = await at(w, 700), c = R(d.querySelector(".flex-container")), e = $$(d, ".flex-item").map(R);
+      const tops = [...new Set(e.map(x => Math.round(x.top)))].sort((a, b) => a - b);
+      if (tops.length < 2) return [false, `При ${w} px има само един ред – сложи по-тясна ширина.`];
+      const rowB = t => Math.max(...e.filter(x => Math.round(x.top) === t).map(x => x.bottom));
+      if (!near(rowB(tops[tops.length - 1]), c.bottom - 5)) return [false, `При ${w} px последният ред не е долу.`];
+      for (let i = 1; i < tops.length; i++) if (!near(tops[i] - 5, rowB(tops[i - 1]) + 5)) return [false, `При ${w} px между редовете има празно място.`];
+    }
+    return [true, "Това е <code>align-content: flex-end</code>."];
+  } },
+/* ---------- Grid ---------- */
+{ g: "grid", title: "колони и grid-column", slide: "39–42", size: [1024, 768],
+  intro: `<code>grid-template-columns: 1fr 2fr 1fr</code> прави три колони; средната е два пъти по-широка. Елементите се нареждат в клетките един след друг. <code>grid-column: 1 / -1</code> кара елемент да обхване <b>всички</b> колони (от първата до последната линия).`,
+  task: `Заглавието и футърът да обхващат <b>цялата ширина</b>, а странична лента, основно съдържание и допълнителна информация – да са <b>в един ред</b> в съотношение 1 : 2 : 1.`,
+  html: GRID_HTML,
+  css: `.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr; /* Три колони с различни пропорции */
+  gap: 10px; /* Разстояние между елементите */
+}
+
+` + GRID_COLORS,
+  chips: [[".grid-container", "grid-template-columns", ["1fr 1fr 1fr", "1fr 2fr 1fr", "200px 1fr 200px"]], [".header", "grid-column", ["auto", "1 / -1", "1 / 3"]], [".footer", "grid-column", ["auto", "1 / -1"]]],
+  async check(at) {
+    const d = await at(1024, 768), c = R(d.querySelector(".grid-container")), q = s => R(d.querySelector(s));
+    for (const s of [".header", ".footer"]) if (!near(q(s).width, c.width)) return [false, `<code>${s}</code> не е на цялата ширина.`];
+    const a = q(".sidebar"), m = q(".main"), x = q(".extra");
+    if (!(near(a.top, m.top) && near(m.top, x.top))) return [false, "Трите средни области не са в един ред."];
+    if (!(near(m.width, 2 * a.width, 3) && near(a.width, x.width))) return [false, `Ширините са ${[a, m, x].map(r => Math.round(r.width)).join(" : ")} – не са 1 : 2 : 1.`];
+    return [true, "Заглавието и футърът обхващат линиите от 1 до −1 – цялата мрежа."];
+  } },
+{ g: "grid", title: "редове: auto 1fr auto", slide: "40", size: [1024, 768],
+  intro: `<code>grid-template-rows: auto 1fr auto</code> – първият и последният ред са с височината на съдържанието, а средният взема <b>цялото останало</b> място. За да има „останало място“, контейнерът трябва да има височина – например <code>100vh</code> (цялата височина на прозореца). На телефон трите колони не се побират – там областите се подреждат в <b>една колона</b>.`,
+  task: `<b>На телефон</b> (под 768 px) всички области да са <b>една под друга</b> на цялата ширина, без превъртане настрани. <b>От 768 px</b> нагоре – трите колони, футърът <b>в самия долен край</b> на екрана, а основното съдържание да запълва височината между заглавието и футъра. Внимание: <code>body</code> има поле от 8 px.`,
+  html: GRID_HTML,
+  css: `.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 10px;
+}
+
+` + GRID_SPAN,
+  chips: [[".grid-container", "grid-template-columns", ["1fr", "1fr 2fr 1fr"]], [".grid-container", "grid-template-rows", ["none", "auto 1fr auto"]], [".grid-container", "height", ["auto", "100vh", "calc(100vh - 16px)"]], ["body", "margin", ["8px", "0"]]],
+  async check(at) {
+    for (const [w, h] of [[320, 640], [390, 700], [700, 390]]) {
+      const d = await at(w, h), e = d.documentElement, c = R(d.querySelector(".grid-container"));
+      const r = [".header", ".sidebar", ".main", ".extra", ".footer"].map(s => R(d.querySelector(s)));
+      if (e.scrollWidth > e.clientWidth + 1) return [false, `При ${sz(w, h)} страницата се превърта настрани – колоните не се побират.`];
+      if (r.some(x => !near(x.width, c.width))) return [false, `При ${sz(w, h)} не всички области са на цялата ширина – на телефон трябва да са една под друга.`];
+      if (r.some((x, i) => i && x.top < r[i - 1].bottom - 1)) return [false, `При ${sz(w, h)} областите не са една под друга.`];
+    }
+    for (const [w, h] of [[768, 1024], [1280, 720]]) {
+      const d = await at(w, h), q = s => R(d.querySelector(s)), f = q(".footer"), hd = q(".header"), a = q(".sidebar"), m = q(".main"), x = q(".extra");
+      const vh = d.documentElement.clientHeight, sc = d.documentElement.scrollHeight;
+      if (!(near(a.top, m.top) && near(m.top, x.top) && near(m.width, 2 * a.width, 3))) return [false, `При ${sz(w, h)} няма три колони 1 : 2 : 1.`];
+      if (sc > vh + 1) return [false, `При ${sz(w, h)} страницата е по-висока от екрана (превърта се надолу).`];
+      if (f.bottom < vh - 9) return [false, `При ${sz(w, h)} под футъра има празно място.`];
+      if (hd.height > 100) return [false, `При ${sz(w, h)} заглавието е разтеглено – само средният ред трябва да расте.`];
+      if (m.height < 100) return [false, `При ${sz(w, h)} основното съдържание не расте.`];
+    }
+    return [true, "На телефон – една колона; от 768 px средният ред с <code>1fr</code> взема всичкото свободно място."];
+  } },
+{ g: "grid", title: "мрежа за телефон", slide: "40 + урок 6", size: [390, 700],
+  intro: `<code>fr</code> дели мястото, но <b>не</b> намалява броя на колоните: на телефон трите колони стават твърде тесни. Мрежата става адаптивна с <b>медийна заявка</b> – подходът mobile-first: първо една колона, после повече.`,
+  task: `На телефон всички области да са <b>една под друга</b> на цялата ширина. От <b>768 px</b> нагоре – трите колони 1 : 2 : 1, а заглавието и футърът – на цялата ширина. Използвай <code>min-width</code>.`,
+  html: GRID_HTML,
+  css: `.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 10px;
+}
+
+` + GRID_SPAN,
+  async check(at) {
+    const src = (await at(390, 700)).getElementById("u").textContent;
+    if (/@media[^{]*max-width/.test(src)) return [false, "Използвай <code>min-width</code> (mobile-first), не <code>max-width</code>."];
+    for (const w of [390, 700]) {
+      const d = await at(w, 700), c = R(d.querySelector(".grid-container"));
+      const r = [".header", ".sidebar", ".main", ".extra", ".footer"].map(s => R(d.querySelector(s)));
+      if (r.some(x => !near(x.width, c.width))) return [false, `При ${w} px не всички области са на цялата ширина.`];
+      if (r.some((x, i) => i && x.top < r[i - 1].bottom - 1)) return [false, `При ${w} px областите не са една под друга.`];
+    }
+    for (const w of [768, 1280]) {
+      const d = await at(w, 700), q = s => R(d.querySelector(s)), c = q(".grid-container"), a = q(".sidebar"), m = q(".main"), x = q(".extra");
+      if (!(near(a.top, m.top) && near(m.top, x.top) && near(m.width, 2 * a.width, 3))) return [false, `При ${w} px няма три колони 1 : 2 : 1.`];
+      if (!near(q(".header").width, c.width) || !near(q(".footer").width, c.width)) return [false, `При ${w} px заглавието или футърът не са на цялата ширина.`];
+    }
+    return [true, "Една колона на телефон, три – от 768 px. Това е mobile-first с Grid."];
+  } },
+];
+const GROUPS = [["media", "Медийни заявки"], ["flex", "Flexbox"], ["grid", "Grid"]];
+
+/* ====== Състояние ====== */
+const S = { cur: 0, w: 390, h: 700, code: MISSIONS.map(m => ({html: m.html, css: m.css})), done: MISSIONS.map(() => false), fb: MISSIONS.map(() => null), sel: null, hover: null, picking: false, busy: false, ovFor: null };
+const el = id => document.getElementById(id);
+const frame = el("frame"), screen = el("screen"), stage = el("stage"), ov = el("ov");
+const cssEl = el("css"), htmlEl = el("html");
+const doc = () => frame.contentDocument;
+const win = () => frame.contentWindow;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+/* ====== Табове ====== */
+function renderTabs() {
+  const g = MISSIONS[S.cur].g;
+  el("groups").innerHTML = GROUPS.map(([k, t]) => `<button data-g="${k}" aria-pressed="${k === g}">${t}</button>`).join("");
+  el("tabs").innerHTML = MISSIONS.map((m, i) => m.g !== g ? "" : `<button data-i="${i}" aria-current="${i === S.cur}" class="${S.done[i] ? "done" : ""}" title="Слайд ${m.slide}">${esc(m.title)}</button>`).join("");
+}
+el("groups").addEventListener("click", e => { const b = e.target.closest("button"); if (b) open(MISSIONS.findIndex(m => m.g === b.dataset.g)); });
+el("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) open(+b.dataset.i); });
+
+function renderMission() {
+  const m = MISSIONS[S.cur], f = S.fb[S.cur];
+  el("mtxt").innerHTML = `<h2>${esc(m.title)}<small>слайд ${m.slide}</small></h2><p class="intro">${m.intro}</p><p class="task"><b>Задача:</b> ${m.task}</p>` +
+    (m.chips ? `<div class="chips" id="chips" aria-label="Бързи стойности">${m.chips.map(([sel, p, vals], k) => `<span class="lbl">${esc(sel)} { ${p}:</span>${vals.map(v => `<button data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}<span class="lbl" style="margin-left:0">}</span>`).join("")}</div>` : "");
+  const fb = el("fb"); fb.className = "fb" + (f ? (f[0] ? " ok" : " bad") : ""); fb.innerHTML = f ? (f[0] ? "✔ Задачата е изпълнена. " : "") + f[1] : "";
+  markChips();
+}
+el("mtxt").addEventListener("click", e => {
+  const b = e.target.closest(".chips button"); if (!b) return;
+  const [sel, p] = MISSIONS[S.cur].chips[+b.dataset.k];
+  cssEl.value = setProp(cssEl.value, sel, p, b.dataset.v); saveCode(); applyCss();
+});
+function markChips() {
+  const m = MISSIONS[S.cur]; if (!m.chips) return;
+  document.querySelectorAll("#chips button").forEach(b => { const [sel, p] = m.chips[+b.dataset.k]; b.setAttribute("aria-pressed", getProp(cssEl.value, sel, p) === b.dataset.v); });
+}
+/* намира първото правило „селектор { … }“ извън медийни заявки */
+function findRule(css, sel) {
+  const re = new RegExp("(^|\\})\\s*" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{", "g");
+  let m; while ((m = re.exec(css))) {
+    const start = m.index + m[0].length, before = css.slice(0, m.index + m[1].length);
+    const depth = (before.match(/\{/g) || []).length - (before.match(/\}/g) || []).length;
+    if (depth === 0) { const end = css.indexOf("}", start); if (end > 0) return [start, end]; }
+  }
+  return null;
+}
+function getProp(css, sel, p) {
+  const r = findRule(css, sel); if (!r) return null;
+  const body = css.slice(r[0], r[1]).replace(/\/\*[\s\S]*?\*\//g, "");
+  const m = body.match(new RegExp("(?:^|;)\\s*" + p + "\\s*:\\s*([^;]+)", "")); return m ? m[1].trim() : null;
+}
+function setProp(css, sel, p, v) {
+  let r = findRule(css, sel);
+  if (!r) return css.replace(/\s*$/, "") + `\n\n${sel} {\n  ${p}: ${v};\n}\n`;
+  const body = css.slice(r[0], r[1]), re = new RegExp("(\\n?[ \\t]*)(?<![-\\w])" + p + "\\s*:[^;}]*;?([ \\t]*/\\*[^*]*\\*/)?", "");
+  const nb = re.test(body) ? body.replace(re, `$1${p}: ${v};`) : body.replace(/\s*$/, "") + `\n  ${p}: ${v};\n`;
+  return css.slice(0, r[0]) + nb + css.slice(r[1]);
+}
+
+/* ====== Отваряне на пример ====== */
+function open(i, keepSize) {
+  if (i < 0) return;
+  if (S.opened) saveCode(); S.opened = true; S.cur = i; S.sel = null; S.hover = null; S.ovFor = null;
+  const m = MISSIONS[i];
+  if (!keepSize) { S.w = m.size[0]; S.h = m.size[1]; }
+  cssEl.value = S.code[i].css; htmlEl.value = S.code[i].html;
+  renderTabs(); renderMission(); loadFrame(); syncDev();
+}
+function saveCode() { S.code[S.cur] = {html: htmlEl.value, css: cssEl.value}; }
+function loadFrame() {
+  return new Promise(res => {
+    frame.onload = () => { hookFrame(); applyCss(); renderTree(); drawScale(); res(); };
+    frame.srcdoc = `<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style id="b">${BASE}</style><style id="u"></style></head><body>${htmlEl.value}</body></html>`;
+  });
+}
+function applyCss() {
+  const d = doc(); if (!d || !d.getElementById("u")) return;
+  d.getElementById("u").textContent = cssEl.value;
+  renderMq(); renderWarn(); markChips(); renderTree(); renderSel(); drawOverlay();
+}
+let tC, tH;
+function onCss() { saveCode(); clearTimeout(tC); tC = setTimeout(applyCss, 120); }
+cssEl.addEventListener("input", onCss);
+htmlEl.addEventListener("input", () => { saveCode(); clearTimeout(tH); tH = setTimeout(() => { const d = doc(); if (!d) return; d.body.innerHTML = htmlEl.value; S.sel = null; renderTree(); renderSel(); drawOverlay(); }, 250); });
+for (const t of [cssEl, htmlEl]) t.addEventListener("keydown", e => {
+  if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); t.setRangeText("  ", t.selectionStart, t.selectionEnd, "end"); t.dispatchEvent(new Event("input")); }
+  if (e.key === "Escape") t.blur();
+});
+
+/* ====== Медийни заявки и предупреждения ====== */
+function mediaRules() {
+  const out = [], sh = doc() && doc().getElementById("u") && doc().getElementById("u").sheet; if (!sh) return out;
+  for (const r of sh.cssRules) if (r.type === 4) out.push(r.media.mediaText);
+  return out;
+}
+function renderMq() {
+  const w = win(); if (!w) return;
+  el("mq").innerHTML = mediaRules().map(t => { const on = w.matchMedia(t).matches; return `<span class="${on ? "on" : "off"}" title="${on ? "Условието е изпълнено" : "Условието не е изпълнено"}">${on ? "✓" : "✗"} @media ${esc(t)}</span>`; }).join("");
+}
+function renderWarn() {
+  const u = unknownProps(cssEl.value), o = (cssEl.value.match(/\{/g) || []).length - (cssEl.value.match(/\}/g) || []).length;
+  el("warn").innerHTML = (u.length ? `⚠ Непознато свойство: ${u.map(x => `<code>${esc(x)}</code>`).join(", ")} – провери изписването. Браузърът пропуска такива редове. ` : "") + (o ? `⚠ Броят на <code>{</code> и <code>}</code> не съвпада.` : "");
+}
+function unknownProps(css) {
+  const out = [];
+  css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/[{;]\s*([a-zA-Z-]+)\s*:(?=([^;{}]*)([;{}]?))/g, (m, p, v, end) => {
+    if (end === "{") return m; p = p.toLowerCase();
+    if (!p.startsWith("--") && !CSS.supports(p, "initial") && !out.includes(p)) out.push(p);
+    return m;
+  });
+  return out;
+}
+
+/* ====== Дърво на елементите ====== */
+const nodes = [];
+function renderTree() {
+  const d = doc(); if (!d || !d.body) return; nodes.length = 0;
+  const html = n => {
+    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, " ").trim(); return t ? `<li><span class="row"><span class="caret"></span><span class="txt">"${esc(t.length > 60 ? t.slice(0, 57) + "…" : t)}"</span></span></li>` : ""; }
+    if (n.nodeType !== 1) return "";
+    const id = nodes.push(n) - 1, tag = n.tagName.toLowerCase();
+    const attrs = [...n.attributes].map(a => ` <span class="a">${esc(a.name)}</span>=<span class="v">"${esc(a.value)}"</span>`).join("");
+    const disp = d.defaultView.getComputedStyle(n).display, badge = /flex|grid/.test(disp) ? `<span class="badge${S.ovFor === n ? " on" : ""}" data-b="${id}" title="Покажи елементите на контейнера в прегледа">${disp.includes("grid") ? "grid" : "flex"}</span>` : "";
+    const kids = [...n.childNodes].map(html).join("");
+    const textOnly = n.childNodes.length === 1 && n.firstChild.nodeType === 3 && n.textContent.trim().length <= 40;
+    const open = `<span class="t">&lt;${tag}</span>${attrs}<span class="t">&gt;</span>`;
+    if (textOnly) return `<li><span class="row${S.sel === n ? " sel" : ""}" data-n="${id}"><span class="caret"></span>${open}<span class="txt">${esc(n.textContent.trim())}</span><span class="t">&lt;/${tag}&gt;</span>${badge}${S.sel === n ? '<span class="eq">== $0</span>' : ""}</span></li>`;
+    return `<li><span class="row${S.sel === n ? " sel" : ""}" data-n="${id}"><span class="caret">${kids ? "▾" : ""}</span>${open}${badge}${S.sel === n ? '<span class="eq">== $0</span>' : ""}</span>${kids ? `<ul>${kids}</ul><span class="row" data-n="${id}"><span class="caret"></span><span class="t">&lt;/${tag}&gt;</span></span>` : ""}</li>`;
+  };
+  el("tree").innerHTML = html(d.body);
+}
+el("tree").addEventListener("mouseover", e => { const r = e.target.closest(".row[data-n]"); S.hover = r ? nodes[+r.dataset.n] : null; drawOverlay(); });
+el("tree").addEventListener("mouseleave", () => { S.hover = null; drawOverlay(); });
+el("tree").addEventListener("click", e => {
+  const b = e.target.closest(".badge"); if (b) { const n = nodes[+b.dataset.b]; S.ovFor = S.ovFor === n ? null : n; renderTree(); drawOverlay(); return; }
+  const c = e.target.closest(".caret"); if (c && c.textContent) { const ul = c.closest("li").querySelector(":scope > ul"); if (ul) { const h = ul.hidden = !ul.hidden; c.textContent = h ? "▸" : "▾"; ul.nextElementSibling.hidden = h; } return; }
+  const r = e.target.closest(".row[data-n]"); if (r) select(nodes[+r.dataset.n]);
+});
+function select(n) { S.sel = n; renderTree(); renderSel(); drawOverlay(); }
+
+/* ====== Избран елемент ====== */
+function spec(sel) { // приблизителна специфичност за подреждане
+  const s = sel.replace(/::?[a-z-]+(\([^)]*\))?/g, m => m.startsWith("::") ? " " : " .x ");
+  return [(s.match(/#/g) || []).length, (s.match(/[.[]/g) || []).length, (s.match(/(^|[\s>+~])[a-z]/gi) || []).length];
+}
+function renderSel() {
+  const box = el("el"), n = S.sel, d = doc();
+  if (!n || !d || !d.contains(n)) { box.innerHTML = `<p class="empty">Избери елемент в „Елементи“ или с бутона <b>⬚ Избери елемент</b> над прегледа.</p>`; return; }
+  const w = win(), cs = w.getComputedStyle(n), rules = [];
+  const walk = (list, mq, src) => { for (const r of list) {
+    if (r.type === 4) walk(r.cssRules, r.media.mediaText, src);
+    else if (r.selectorText) { let ok = false; try { ok = n.matches(r.selectorText); } catch (e) {} if (ok) rules.push({sel: r.selectorText, text: r.style.cssText, mq, src, active: !mq || w.matchMedia(mq).matches}); }
+  } };
+  walk(d.getElementById("b").sheet.cssRules, null, "основни стилове");
+  walk(d.getElementById("u").sheet.cssRules, null, "твоят CSS");
+  const decl = t => t.split(/;\s*/).filter(Boolean).map(x => { const i = x.indexOf(":"); return `<div class="d"><span class="p">${esc(x.slice(0, i))}</span>: ${esc(x.slice(i + 1).trim())};</div>`; }).join("");
+  const rb = n.getBoundingClientRect(), tag = n.tagName.toLowerCase() + (n.className ? "." + [...n.classList].join(".") : "");
+  const P = (k) => cs.getPropertyValue(k);
+  const rows = [["размер", `${+rb.width.toFixed(1)} × ${+rb.height.toFixed(1)} px`], ["display", P("display")], ["margin", P("margin")], ["padding", P("padding")], ["background-color", P("background-color")], ["font-size", P("font-size")]];
+  if (/flex/.test(P("display"))) rows.push(["flex-direction", P("flex-direction")], ["flex-wrap", P("flex-wrap")], ["justify-content", P("justify-content")], ["align-items", P("align-items")], ["align-content", P("align-content")], ["gap", P("gap")]);
+  if (/grid/.test(P("display"))) rows.push(["grid-template-columns", P("grid-template-columns")], ["grid-template-rows", P("grid-template-rows")], ["gap", P("gap")]);
+  const pd = n.parentElement && w.getComputedStyle(n.parentElement).display;
+  if (pd && /flex/.test(pd)) rows.push(["flex-grow", P("flex-grow")], ["flex-shrink", P("flex-shrink")], ["flex-basis", P("flex-basis")], ["align-self", P("align-self")]);
+  if (pd && /grid/.test(pd)) rows.push(["grid-column", P("grid-column")], ["grid-row", P("grid-row")]);
+  box.innerHTML = `<h3>Правила за &lt;${esc(tag)}&gt;</h3>` +
+    (rules.length ? rules.slice().reverse().map(r => `<div class="rule${r.active ? "" : " inactive"}"><span class="src">${r.src}</span>${r.mq ? `<div class="mqh">@media ${esc(r.mq)}</div>` : ""}<div class="sl">${esc(r.sel)} {</div>${decl(r.text)}<div class="sl">}</div></div>`).join("") : `<p class="empty">Нито едно правило не се отнася за този елемент.</p>`) +
+    `<h3>Изчислени стойности</h3><table class="comp">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
+}
+
+/* ====== Преглед: размер, мащаб, наслагване ====== */
+function setFrame(w, h) { frame.style.width = w + "px"; frame.style.height = h + "px"; }
+function drawScale() {
+  if (S.busy) return;
+  setFrame(S.w, S.h);
+  const full = el("fit").value === "1", aw = stage.clientWidth - 16, ah = stage.clientHeight - 16, k = full ? 1 : Math.min(1, aw / S.w, ah / S.h);
+  S.k = k; frame.style.transform = k < 1 ? `scale(${k})` : "none";
+  stage.style.overflow = full ? "auto" : "hidden";
+  screen.style.width = Math.floor(S.w * k) + "px"; screen.style.height = Math.floor(S.h * k) + "px";
+  const wide = S.w * k > aw; screen.style.left = wide ? "8px" : "50%"; screen.style.marginLeft = wide ? "0" : -Math.floor(S.w * k / 2) + "px"; screen.style.marginBottom = "8px";
+  const o = S.w > S.h ? "пейзаж" : "портрет";
+  el("info").textContent = `${S.w} × ${S.h} · ${o} · ${devicePixelRatio.toFixed(2)} dppx · мащаб ${Math.round(k * 100)}%`;
+  renderMq(); drawOverlay();
+  if (el("p-el").hidden === false) renderSel();
+}
+new ResizeObserver(() => drawScale()).observe(stage);
+function syncDev() {
+  el("w").value = S.w; el("h").value = S.h; el("wr").value = S.w;
+  const v = `${S.w}x${S.h}`; el("preset").value = [...el("preset").options].some(o => o.value === v) ? v : "";
+  drawScale();
+}
+el("preset").addEventListener("change", e => { if (!e.target.value) return; [S.w, S.h] = e.target.value.split("x").map(Number); syncDev(); });
+el("wr").addEventListener("input", e => { S.w = +e.target.value; syncDev(); });
+for (const id of ["w", "h"]) el(id).addEventListener("change", e => { const v = Math.max(200, Math.min(2000, +e.target.value || 0)); S[id] = v; syncDev(); });
+el("fit").addEventListener("change", drawScale);
+el("rot").addEventListener("click", () => { [S.w, S.h] = [S.h, S.w]; syncDev(); });
+
+function drawOverlay() {
+  const d = doc(); ov.innerHTML = ""; if (!d || !d.body || S.busy) return;
+  const k = S.k || 1, put = (cls, r, txt) => { const b = document.createElement("div"); b.className = cls; Object.assign(b.style, {left: r.left * k + "px", top: r.top * k + "px", width: r.width * k + "px", height: r.height * k + "px"}); ov.appendChild(b); if (txt) { const t = document.createElement("div"); t.className = "tip"; t.textContent = txt; t.style.left = Math.max(0, r.left * k) + "px"; t.style.top = (r.top * k > 20 ? r.top * k - 20 : r.bottom * k + 2) + "px"; ov.appendChild(t); } };
+  if (S.ovFor && d.contains(S.ovFor)) for (const c of S.ovFor.children) put("item", c.getBoundingClientRect());
+  if (S.sel && d.contains(S.sel)) put("sel", S.sel.getBoundingClientRect());
+  if (S.hover && d.contains(S.hover)) { const r = S.hover.getBoundingClientRect(), n = S.hover; put("box", r, `${n.tagName.toLowerCase()}${n.className ? "." + [...n.classList].join(".") : ""}  ${+r.width.toFixed(1)} × ${+r.height.toFixed(1)}`); }
+}
+function hookFrame() {
+  const d = doc(); if (!d) return;
+  d.addEventListener("scroll", drawOverlay);
+  d.addEventListener("mousemove", e => { if (!S.picking) return; S.hover = e.target; drawOverlay(); });
+  d.addEventListener("click", e => { if (!S.picking) return; e.preventDefault(); e.stopPropagation(); S.picking = false; el("pick").setAttribute("aria-pressed", "false"); S.hover = null; select(e.target); showPanel("el"); }, true);
+  d.addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") runCheck(); });
+}
+el("pick").addEventListener("click", () => { S.picking = !S.picking; el("pick").setAttribute("aria-pressed", S.picking); if (!S.picking) { S.hover = null; drawOverlay(); } });
+
+/* ====== Панели и сплитер ====== */
+function showPanel(p) {
+  const pane = el("p-" + p).parentElement;
+  pane.querySelectorAll('[role="tab"]').forEach(t => t.setAttribute("aria-selected", t.dataset.p === p));
+  pane.querySelectorAll('[role="tabpanel"]').forEach(x => x.hidden = x.id !== "p-" + p);
+  if (p === "el") renderSel(); if (p === "tree") renderTree();
+}
+document.querySelectorAll('.ptabs [role="tab"]').forEach(t => t.addEventListener("click", () => showPanel(t.dataset.p)));
+(() => { const sp = el("split"), pv = el("preview"); let y0, h0;
+  const mv = e => { pv.style.height = Math.max(120, Math.min(window.innerHeight - 220, h0 + e.clientY - y0)) + "px"; };
+  sp.addEventListener("pointerdown", e => { y0 = e.clientY; h0 = pv.offsetHeight; sp.setPointerCapture(e.pointerId); sp.addEventListener("pointermove", mv); });
+  sp.addEventListener("pointerup", () => sp.removeEventListener("pointermove", mv));
+  sp.addEventListener("keydown", e => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pv.style.height = Math.max(120, pv.offsetHeight + (e.key === "ArrowUp" ? -30 : 30)) + "px"; } });
+})();
+let fs = 15; const setFs = v => { fs = Math.max(12, Math.min(22, v)); document.documentElement.style.setProperty("--fs", fs + "px"); };
+el("zp").addEventListener("click", () => setFs(fs + 1));
+const fsb = el("fsb");
+if (!document.fullscreenEnabled) fsb.hidden = true;
+fsb.addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
+document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; fsb.setAttribute("aria-pressed", on); fsb.textContent = on ? "✕ Изход от цял екран" : "⛶ Цял екран"; fsb.title = on ? "Изход от цял екран (Esc)" : "Цял екран (Esc – изход)"; }); el("zm").addEventListener("click", () => setFs(fs - 1));
+
+/* ====== Проверка ====== */
+const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+async function at(w, h) { setFrame(w, h); await raf2(); return doc(); }
+async function runCheck() {
+  if (S.busy) return; const i = S.cur;
+  S.busy = true; ov.innerHTML = ""; el("check").disabled = true;
+  let res; try { res = await MISSIONS[i].check(at); } catch (e) { res = [false, "Проверката не успя да измери примера. Провери кода."]; }
+  if (!res[0]) { const u = unknownProps(cssEl.value); if (u.length) res = [false, `Непознато свойство: ${u.map(x => `<code>${esc(x)}</code>`).join(", ")}. ` + res[1]]; }
+  S.fb[i] = res; if (res[0]) S.done[i] = true;
+  S.busy = false; el("check").disabled = false; drawScale(); renderTabs(); renderMission(); renderTree(); renderSel();
+}
+el("check").addEventListener("click", runCheck);
+el("fold").addEventListener("click", () => { const f = document.querySelector(".mission").classList.toggle("folded"); el("fold").setAttribute("aria-expanded", !f); el("fold").textContent = f ? "▾ Покажи обяснението" : "▴ Скрий обяснението"; });
+el("reset").addEventListener("click", () => { const m = MISSIONS[S.cur]; cssEl.value = m.css; htmlEl.value = m.html; S.code[S.cur] = {html: m.html, css: m.css}; S.fb[S.cur] = null; open(S.cur, true); });
+document.addEventListener("keydown", e => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); runCheck(); } });
+
+open(0);
+</script>
+</body>
+</html>

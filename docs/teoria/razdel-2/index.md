@@ -56,6 +56,7 @@
 - [**Симулатор на DevTools**](../../interaktivni/razdel-2/devtools-simulator.html){: target="_blank" } — изследване на страница с повреди в панелите Elements, Console, Sources, Network и Application. Използва се в [Упражнение 3. Детектив в DevTools](../../praktika/razdel-2/uprazhnenie-03-devtools.md).
 - [**Пощальон на формуляри**](../../interaktivni/razdel-2/formulyari-poshtalyon.html){: target="_blank" } — какво точно изпраща един формуляр: двойки име=стойност, кодиране, GET и POST, проверки в браузъра. Използва се в [Упражнение 4. Формуляр „Запиши се за клуб“](../../praktika/razdel-2/uprazhnenie-04-formulyari.md).
 - [**Рентген на страницата**](../../interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } — страницата, както я „чува“ екранен четец: ориентири, статии и дърво на заглавията. Използва се в [Упражнение 5. „Моят клас“: от div към семантика](../../praktika/razdel-2/uprazhnenie-05-semantika.md).
+- [**Инспектор на адаптивността**](../../interaktivni/razdel-2/inspektor-adaptivno.html){: target="_blank" } — примерите от урока за медийни заявки, Flexbox и Grid в изглед като DevTools: преглед, дърво на HTML и CSS с промени на живо.
 - [**Flex и Grid полигон**](../../interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } — подреждане с Flexbox и Grid и медийни заявки, проверявано при различни ширини на екрана. Използва се в [Упражнение 6. „Моят клас“ на телефон](../../praktika/razdel-2/uprazhnenie-06-adaptivno.md).
 
 ## Какво ще можеш в края на раздела?

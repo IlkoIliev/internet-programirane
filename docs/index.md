@@ -72,6 +72,7 @@
 | [Симулатор на DevTools](interaktivni/razdel-2/devtools-simulator.html){: target="_blank" } | Elements, Styles, Computed, Console, Sources, Network и Application върху страница с повреди | Раздел 2, урок 3 |
 | [Пощальон на формуляри](interaktivni/razdel-2/formulyari-poshtalyon.html){: target="_blank" } | Какво изпраща формулярът: двойки име=стойност, кодиране, GET и POST, проверки в браузъра | Раздел 2, урок 4 |
 | [Рентген на страницата](interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } | Страницата, както я „чува“ екранен четец: ориентири, статии и дърво на заглавията | Раздел 2, урок 5 |
+| [Инспектор на адаптивността](interaktivni/razdel-2/inspektor-adaptivno.html){: target="_blank" } | Като DevTools: преглед, дърво на HTML и CSS правила с промени на живо; медийни заявки, Flexbox и Grid | Раздел 2, урок 6 |
 | [Flex и Grid полигон](interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } | Подреждане с Flexbox и Grid, медийни заявки и проверка при различни ширини на екрана | Раздел 2, урок 6 |
 
 ## Как да използвате учебника?
