@@ -98,6 +98,7 @@ textarea.code:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .tree .badge{font:11px Arial,sans-serif;border:1px solid #c4c7c5;border-radius:8px;padding:0 5px;margin-left:6px;background:#f1f3f4;color:#444;cursor:pointer}
 .tree .badge.on{background:#e9d7fe;border-color:#a142f4;color:#5b1aa6}
 .tree .eq{color:#6b7280;margin-left:6px}
+.tree .ps{color:#6b7280;font-style:italic}
 /* избран елемент */
 .styles{padding:6px 10px;font:calc(var(--fs) - 1px)/1.5 var(--mono)}
 .styles h3{font:700 .85em Arial,sans-serif;color:#555;margin:8px 0 4px;text-transform:uppercase;letter-spacing:.03em}
@@ -756,8 +757,9 @@ function renderTree() {
     const id = nodes.push(n) - 1, tag = n.tagName.toLowerCase();
     const attrs = [...n.attributes].map(a => ` <span class="a">${esc(a.name)}</span>=<span class="v">"${esc(a.value)}"</span>`).join("");
     const disp = d.defaultView.getComputedStyle(n).display, badge = /flex|grid/.test(disp) ? `<span class="badge${S.ovFor === n ? " on" : ""}" data-b="${id}" title="Покажи елементите на контейнера в прегледа">${disp.includes("grid") ? "grid" : "flex"}</span>` : "";
-    const kids = [...n.childNodes].map(html).join("");
-    const textOnly = n.childNodes.length === 1 && n.firstChild.nodeType === 3 && n.textContent.trim().length <= 40;
+    const pseudoRow = ps => { const c = d.defaultView.getComputedStyle(n, ps).content; return c && c !== "none" && c !== "normal" ? `<li><span class="row" data-n="${id}" title="Псевдоелемент, създаден от CSS – съдържание ${esc(c)}"><span class="caret"></span><span class="ps">${ps}</span></span></li>` : ""; };
+    const kids = pseudoRow("::before") + [...n.childNodes].map(html).join("") + pseudoRow("::after");
+    const textOnly = !/::/.test(kids) && n.childNodes.length === 1 && n.firstChild.nodeType === 3 && n.textContent.trim().length <= 40;
     const open = `<span class="t">&lt;${tag}</span>${attrs}<span class="t">&gt;</span>`;
     if (textOnly) return `<li><span class="row${S.sel === n ? " sel" : ""}" data-n="${id}"><span class="caret"></span>${open}<span class="txt">${esc(n.textContent.trim())}</span><span class="t">&lt;/${tag}&gt;</span>${badge}${S.sel === n ? '<span class="eq">== $0</span>' : ""}</span></li>`;
     return `<li><span class="row${S.sel === n ? " sel" : ""}" data-n="${id}"><span class="caret">${kids ? "▾" : ""}</span>${open}${badge}${S.sel === n ? '<span class="eq">== $0</span>' : ""}</span>${kids ? `<ul>${kids}</ul><span class="row" data-n="${id}"><span class="caret"></span><span class="t">&lt;/${tag}&gt;</span></span>` : ""}</li>`;
@@ -784,7 +786,15 @@ function renderSel() {
   const w = win(), cs = w.getComputedStyle(n), rules = [];
   const walk = (list, mq, src) => { for (const r of list) {
     if (r.type === 4) walk(r.cssRules, r.media.mediaText, src);
-    else if (r.selectorText) { let ok = false; try { ok = n.matches(r.selectorText); } catch (e) {} if (ok) rules.push({sel: r.selectorText, text: r.style.cssText, mq, src, active: !mq || w.matchMedia(mq).matches}); }
+    else if (r.selectorText) {
+      let ok = false, pseudo = null;
+      for (const part of r.selectorText.split(",")) {
+        const pm = part.match(/::?(before|after)\s*$/), base = pm ? part.slice(0, pm.index).trim() || "*" : part;
+        let m = false; try { m = n.matches(base); } catch (e) {}
+        if (m) { if (pm) pseudo = pseudo || "::" + pm[1]; else ok = true; }
+      }
+      if (ok || pseudo) rules.push({sel: r.selectorText, text: r.style.cssText, mq, src: ok ? src : `${src} · псевдоелемент ${pseudo}`, active: !mq || w.matchMedia(mq).matches});
+    }
   } };
   walk(d.getElementById("b").sheet.cssRules, null, "основни стилове");
   walk(d.getElementById("u").sheet.cssRules, null, "твоят CSS");
@@ -797,6 +807,7 @@ function renderSel() {
   const pd = n.parentElement && w.getComputedStyle(n.parentElement).display;
   if (pd && /flex/.test(pd)) rows.push(["flex-grow", P("flex-grow")], ["flex-shrink", P("flex-shrink")], ["flex-basis", P("flex-basis")], ["align-self", P("align-self")]);
   if (pd && /grid/.test(pd)) rows.push(["grid-column", P("grid-column")], ["grid-row", P("grid-row")]);
+  for (const ps of ["::before", "::after"]) { const c = w.getComputedStyle(n, ps).content; if (c && c !== "none" && c !== "normal") rows.push([ps + " content", c]); }
   box.innerHTML = `<h3>Правила за &lt;${esc(tag)}&gt;</h3>` +
     (rules.length ? rules.slice().reverse().map(r => `<div class="rule${r.active ? "" : " inactive"}"><span class="src">${r.src}</span>${r.mq ? `<div class="mqh">@media ${esc(r.mq)}</div>` : ""}<div class="sl">${esc(r.sel)} {</div>${decl(r.text)}<div class="sl">}</div></div>`).join("") : `<p class="empty">Нито едно правило не се отнася за този елемент.</p>`) +
     `<h3>Изчислени стойности</h3><table class="comp">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
