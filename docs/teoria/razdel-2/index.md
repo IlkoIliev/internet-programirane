@@ -37,7 +37,7 @@
 | 4 | [**Създаване на формуляри**](urok-04-formulyari.md) | Полета за въвеждане, етикети, бутони и изпращане на данни. |
 | 5 | [**Създаване на семантични страници**](urok-05-semantichni-stranitsi.md) | Подходящо използване на `header`, `nav`, `main`, `section`, `article` и `footer`. |
 | 6 | [**Създаване на адаптивно (responsive) оформление на страници**](urok-06-adaptivno-oformlenie.md) | Оформление за различни размери на екрана. |
-| 7 | **Увод в JavaScript. Работа с обекти и събития** | Основи на JavaScript и реакция на действия на потребителя. |
+| 7 | [**Увод в JavaScript. Работа с обекти и събития**](urok-07-javascript-obekti-sabitiya.md) | Основи на JavaScript и реакция на действия на потребителя. |
 | 8 | **Принципи на DOM. Манипулиране на DOM** | Избиране, промяна и създаване на елементи в уеб страницата. |
 
 !!! note "Връзка с учебната програма"
@@ -58,6 +58,7 @@
 - [**Рентген на страницата**](../../interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } — страницата, както я „чува“ екранен четец: ориентири, статии и дърво на заглавията. Използва се в [Упражнение 5. „Моят клас“: от div към семантика](../../praktika/razdel-2/uprazhnenie-05-semantika.md).
 - [**Инспектор на адаптивността**](../../interaktivni/razdel-2/inspektor-adaptivno.html){: target="_blank" } — примерите от урока за медийни заявки, Flexbox и Grid в изглед като DevTools: преглед, дърво на HTML и CSS с промени на живо.
 - [**Flex и Grid полигон**](../../interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } — подреждане с Flexbox и Grid и медийни заявки, проверявано при различни ширини на екрана. Използва се в [Упражнение 6. „Моят клас“ на телефон](../../praktika/razdel-2/uprazhnenie-06-adaptivno.md).
+- [**JS конзола**](../../interaktivni/razdel-2/js-konzola.html){: target="_blank" } — JavaScript с конзола, обекти като разгъваемо дърво и страница, която кодът променя; мисии за обекти, класове и събития. Използва се в [Упражнение 7. „Задачите на класа“ с JavaScript](../../praktika/razdel-2/uprazhnenie-07-javascript.md).
 
 ## Какво ще можеш в края на раздела?
 

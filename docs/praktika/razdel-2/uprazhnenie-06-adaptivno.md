@@ -322,4 +322,4 @@ document.querySelectorAll("body *").forEach(e => { if (e.getBoundingClientRect()
 
 ## Следваща стъпка
 
-Страницата вече работи на всички екрани. В следващите теми ще ѝ добавите поведение с JavaScript.
+Страницата вече работи на всички екрани. В [Упражнение 7. „Задачите на класа“ с JavaScript](uprazhnenie-07-javascript.md) ще добавите поведение към страница на класа с JavaScript.

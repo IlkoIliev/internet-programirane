@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS конзола</title>
+<style>
+:root{--ink:#082d46;--nav:#174967;--soft:#46738d;--line:#cfe2ee;--bg:#eef6fb;--accent:#ffb62e;--ok:#1b7a3d;--okbg:#e8f6ec;--bad:#b3261e;--badbg:#fdecea;--mono:Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header.top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header.top h1{margin:0;font-size:21px}
+header.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+.hright{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.msel{font-size:14px;display:flex;align-items:center;gap:6px}
+.msel select{font:inherit;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:#fff;color:var(--ink);max-width:min(80vw,360px)}
+.progress{font-size:14px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:14px}
+.fsb{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.fsb:hover{background:rgba(255,255,255,.12)}
+html:fullscreen body{overflow:auto}
+main.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px}
+@media (max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+h2{margin:0 0 8px;font-size:18px;color:var(--nav)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.task p{margin:6px 0}
+.task ul{margin:6px 0;padding-left:20px}
+code{font:13.5px var(--mono);background:#eef4f8;padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+.predict{background:#f7fbfd;border:1px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.predict .choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.predict .choices button{text-align:left;border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px}
+.predict .choices button[aria-pressed="true"].right{border-color:var(--ok);background:var(--okbg)}
+.predict .choices button[aria-pressed="true"].wrong{border-color:var(--bad);background:var(--badbg)}
+.predict .choices button:disabled{cursor:default;opacity:.85}
+.fb{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14.5px}
+.fb:empty{display:none}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.bad{background:var(--badbg);border-left:5px solid var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tools button{border:0;border-radius:7px;padding:6px 12px;background:var(--nav);color:#fff}
+.tools button.sec{background:#e7eef3;color:var(--ink)}
+.tools button:disabled{opacity:.5;cursor:default}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:start;position:relative}
+.tools.side{flex-direction:column;align-items:stretch;margin:0}
+.tools.side button{padding:9px 12px;text-align:center}
+.tools.side button.check{background:var(--ok)}
+@media (max-width:640px){.editor{grid-template-columns:minmax(0,1fr)}.tools.side{flex-direction:row;flex-wrap:wrap}}
+textarea#code{width:100%;min-height:260px;white-space:pre;overflow-wrap:normal;overflow-x:auto;font:13.5px/1.45 var(--mono);border:1px solid #8aa9bb;border-radius:8px;padding:8px 10px;color:var(--ink);background:#fbfdfe;resize:vertical;tab-size:2}
+.small{font-size:13px;color:var(--soft)}
+details.html{margin-top:6px;font-size:14px}
+details.html pre{margin:6px 0 0;font:12.5px/1.45 var(--mono);background:#f4f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap;max-height:200px;overflow:auto}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.res.bez{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.res{grid-template-columns:minmax(0,1fr)}}
+.res h3{margin:0 0 4px;font-size:14px;color:var(--soft);font-weight:600}
+iframe#page{display:block;width:100%;height:230px;border:2px solid var(--nav);border-radius:6px;background:#fff}
+.res.bez .stranitsa{display:none}
+#console{font:13px/1.5 var(--mono);background:#fff;border:1px solid #c5d6e1;border-radius:6px;height:230px;overflow:auto;padding:2px 0}
+#console:empty::before{content:"Натисни „▶ Изпълни“ – тук се показват console.log и грешките.";display:block;padding:4px 10px;color:#7b8f9c;font-family:Arial,sans-serif;font-size:12.5px}
+.ln{padding:2px 10px;border-bottom:1px solid #eef3f6;white-space:pre-wrap;word-break:break-word}
+.ln.err{background:#fdecea;color:#a1251b}
+.ln.warn{background:#fff7e0;color:#7a5600}
+.ln.info{color:var(--soft);font-style:italic}
+.ln details{display:inline}
+.ln details>summary{display:inline;cursor:pointer;list-style:none}
+.ln details>summary::-webkit-details-marker{display:none}
+.ln details>summary::before{content:"▸ ";color:#6b7b86}
+.ln details[open]>summary::before{content:"▾ "}
+.ln .kv{display:block;padding-left:18px}
+.v-s{color:#c41a16}.v-n{color:#1c00cf}.v-b{color:#0d22aa}.v-u{color:#80868b}.v-k{color:#881280}.v-f{color:#994500;font-style:italic}.v-m{color:#5f6b75}
+.lock{position:absolute;inset:0;background:rgba(238,246,251,.93);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-weight:600;color:var(--nav)}
+.lock[hidden]{display:none}
+.note{background:#fff8e9;border-left:6px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+.final{background:var(--okbg);border:2px solid var(--ok)}
+.final[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>⚡ JS конзола</h1>
+    <p>Пиши JavaScript, изпълни го и виж конзолата, обектите и страницата – като в DevTools.</p>
+  </div>
+  <div class="hright">
+    <label class="msel">Мисия <select id="missionSel" aria-label="Избери мисия"></select></label>
+    <div class="progress" id="progress" aria-live="polite">Изпълнени мисии: 0 от 8</div>
+    <button type="button" class="fsb" id="fsb" aria-pressed="false" title="Цял екран (Esc – изход)">⛶ Цял екран</button>
+  </div>
+</header>
+<main class="wrap">
+  <div>
+    <section class="card task" id="task" aria-live="polite"></section>
+    <section class="card final" id="final" hidden>
+      <h2>🎉 Всички мисии са изпълнени</h2>
+      <p id="finalText"></p>
+      <p>Следваща стъпка: отвори истинска страница, натисни <b>F12</b> и опитай същото в <b>Console</b> на DevTools.</p>
+    </section>
+    <section class="card note">
+      <b>Как се проверява.</b> При „✔ Провери мисията“ кодът ти се изпълнява наново в отделна, защитена страница. После проверката чете създадените от теб променливи и обекти, а при мисиите със събития сама <b>натиска бутони, пише в полета и изпраща формуляри</b> и гледа какво се е променило. Затова се приема всяко решение, което работи правилно.<br><b>Запазване.</b> Кодът, предсказванията и изпълнените мисии се пазят в този браузър и остават след затваряне на страницата.
+      <p style="margin:8px 0 0"><button type="button" id="resetAll" style="border:0;border-radius:7px;padding:5px 12px;background:#e7eef3;color:var(--ink)">Започни всички мисии отначало</button></p>
+    </section>
+  </div>
+  <div>
+    <section class="card" aria-labelledby="h-res">
+      <h2 id="h-res">1. Резултат</h2>
+      <div class="res" id="res">
+        <div class="stranitsa"><h3>Страница</h3><iframe id="page" title="Страницата на мисията" sandbox="allow-scripts allow-forms"></iframe></div>
+        <div><h3>Конзола</h3><div id="console" role="log" aria-live="polite"></div></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-code">
+      <h2 id="h-code">2. JavaScript</h2>
+      <label for="code" class="small">Пиши код. „▶ Изпълни“ (или Ctrl + Enter) го изпълнява, „✔ Провери мисията“ проверява дали е изпълнена.</label>
+      <div class="editor">
+        <textarea id="code" spellcheck="false"></textarea>
+        <div class="tools side">
+          <button type="button" id="run">▶ Изпълни</button>
+          <button type="button" id="check" class="check">✔ Провери мисията</button>
+          <button type="button" class="sec" id="restore">↺ Върни началния код</button>
+        </div>
+        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в описанието на мисията.</div>
+      </div>
+      <details class="html" id="htmlBox"><summary>HTML на страницата (не се променя)</summary><pre id="htmlView"></pre></details>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+/* В проверките (изпълняват се вътре в страницата на мисията):
+   G("име") – стойността на глобална променлива или undefined; q(селектор); wait(ms); typeIn(елемент, текст); ERR – първата грешка в кода. */
+const MISSIONS = [
+{
+  title: "Първият обект",
+  text: `<p>Довърши обекта <code>kniga</code>:</p>
+<ul><li>свойство <code>godina</code> – годината като <b>число</b> (1894);</li>
+<li>метод <code>rezyume()</code>, който <b>връща</b> (с <code>return</code>) текста<br><code>Книгата „Под игото“ е написана от Иван Вазов през 1894 г.</code></li></ul>
+<p>Методът трябва да взема стойностите от обекта чрез <code>this</code>, а не да ги повтаря като текст.</p>`,
+  code: `const kniga = {
+  zaglavie: "Под игото",
+  avtor: "Иван Вазов",
+};
+
+console.log(kniga);
+`,
+  predict: { q: "Какво ще изведе <code>console.log(kniga.rezyume)</code> – <b>без</b> скоби след <code>rezyume</code>?", choices: [["Текста „Книгата … е написана …“", false], ["Самата функция – ƒ rezyume()", true], ["Грешка", false]], why: "Без скоби методът <b>не се извиква</b> – получаваш самата функция. Скобите <code>()</code> я изпълняват." },
+  check: async () => {
+    const k = G("kniga");
+    if (!k || typeof k !== "object") return [false, "Няма обект <code>kniga</code>."];
+    if (typeof k.godina !== "number") return [false, `<code>kniga.godina</code> трябва да е число, а е <code>${typeof k.godina}</code>.`];
+    if (typeof k.rezyume !== "function") return [false, "Няма метод <code>rezyume</code>."];
+    const r = k.rezyume();
+    if (typeof r !== "string") return [false, "<code>rezyume()</code> трябва да <b>връща</b> текст с <code>return</code>. Сега връща <code>" + (r === undefined ? "undefined" : typeof r) + "</code>."];
+    const ok = "Книгата „Под игото“ е написана от Иван Вазов през 1894 г.";
+    if (r.trim() !== ok) return [false, `Методът връща<br><code>${esc(r)}</code><br>а трябва<br><code>${ok}</code>`];
+    k.zaglavie = "Тест"; k.avtor = "Автор"; k.godina = 2000;
+    if (!/Тест/.test(k.rezyume()) || !/Автор/.test(k.rezyume()) || !/2000/.test(k.rezyume())) return [false, "Ако сменим свойствата, <code>rezyume()</code> връща стария текст – използвай <code>this.zaglavie</code>, <code>this.avtor</code> и <code>this.godina</code>."];
+    return [true, "Обектът пази данните, а методът ги чете чрез <code>this</code>."];
+  }
+},
+{
+  title: "Промени, добави, изтрий",
+  text: `<p>Без да променяш първите четири реда, направи така, че накрая обектът <code>ucenik</code>:</p>
+<ul><li>да има <code>vazrast</code> <b>18</b>;</li><li>да има ново свойство <code>email</code> с имейл адрес;</li><li>да <b>няма</b> свойство <code>grad</code>.</li></ul>
+<p>В началния код има скрита грешка. Разгледай обекта в конзолата.</p>`,
+  code: `const ucenik = {
+  ime: "Иван",
+  vazrast: 17,
+  grad: "Пловдив" };
+
+ucenik.vazrst = 18;
+
+console.log(ucenik);
+`,
+  predict: { q: "Какво прави редът <code>ucenik.vazrst = 18;</code> (без „а“)?", choices: [["Сменя възрастта на 18", false], ["Дава грешка в конзолата", false], ["Създава ново свойство vazrst, а vazrast остава 17", true]], why: "Присвояване на несъществуващо свойство го <b>създава</b>. JavaScript не предупреждава за правописна грешка – виждаш я само като разгледаш обекта." },
+  check: async () => {
+    if (!/ime:\s*"Иван",\s*vazrast:\s*17,\s*grad:\s*"Пловдив"\s*}/.test(SRCNC.replace(/\s+/g, " "))) return [false, "Първите четири реда (обектът) не трябва да се променят – промените се правят след него."];
+    const u = G("ucenik");
+    if (!u) return [false, "Няма обект <code>ucenik</code>."];
+    if (u.vazrast !== 18) return [false, `<code>ucenik.vazrast</code> е <code>${esc(JSON.stringify(u.vazrast))}</code>, а трябва 18.`];
+    if ("vazrst" in u) return [false, "Обектът има излишно свойство <code>vazrst</code> – махни реда с правописната грешка."];
+    if (typeof u.email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email)) return [false, "Добави свойство <code>email</code> с имейл адрес като текст."];
+    if ("grad" in u) return [false, "Свойството <code>grad</code> още съществува – използвай <code>delete</code>."];
+    return [true, "Промяна, добавяне и изтриване на свойства – всичко с обикновено присвояване и <code>delete</code>."];
+  }
+},
+{
+  title: "Масив от ученици",
+  text: `<p>Създай две променливи:</p>
+<ul><li><code>otlichni</code> – <b>масив с имената</b> (само текст) на учениците с оценка <b>поне 5.50</b>, в реда от списъка;</li>
+<li><code>sreden</code> – средната оценка на всички ученици като <b>число</b>, закръглено до два знака.</li></ul>
+<p>Кодът трябва да работи и ако списъкът се промени – не изписвай имената и числата на ръка.</p>`,
+  code: `const uchenici = [
+  { ime: "Мария", ocenka: 5.5 },
+  { ime: "Иван", ocenka: 6 },
+  { ime: "Георги", ocenka: 4.8 },
+  { ime: "Ана", ocenka: 5.25 },
+  { ime: "Петър", ocenka: 5.75 }
+];
+
+console.table(uchenici);
+`,
+  predict: { q: "Колко имена ще има в <code>otlichni</code>?", choices: [["2", false], ["3", true], ["4", false]], why: "Мария (5.50), Иван (6) и Петър (5.75). Ана има 5.25 – под 5.50." },
+  check: async () => {
+    const o = G("otlichni"), s = G("sreden"), u = G("uchenici");
+    if (!Array.isArray(o)) return [false, "Няма масив <code>otlichni</code>."];
+    if (o.some(x => typeof x !== "string")) return [false, "<code>otlichni</code> трябва да съдържа само <b>имената</b> (текст), не целите обекти. Подсказка: <code>u.ime</code>."];
+    if (JSON.stringify(o) !== JSON.stringify(["Мария", "Иван", "Петър"])) return [false, `<code>otlichni</code> е <code>${esc(JSON.stringify(o))}</code>.`];
+    if (typeof s !== "number") return [false, `<code>sreden</code> трябва да е число, а е <code>${typeof s}</code>. <code>toFixed</code> връща текст – превърни го с <code>Number(...)</code>.`];
+    if (s !== 5.46) return [false, `<code>sreden</code> е ${s}, а трябва 5.46.`];
+    if (!/uchenici/.test(SRCNC.replace(/const uchenici[\s\S]*?\];/, "")) ) return [false, "Изчисли резултата от масива <code>uchenici</code>, не го пиши на ръка."];
+    if (/["']Петър["']/.test(SRCNC.replace(/const uchenici[\s\S]*?\];/, ""))) return [false, "Имената не бива да се пишат на ръка – вземи ги от масива."];
+    return [true, "Обхождане на масив от обекти – с <code>for…of</code> или с <code>filter</code> и <code>map</code>."];
+  }
+},
+{
+  title: "Клас „Задача“",
+  text: `<p>Напиши клас <code>Zadacha</code>:</p>
+<ul><li><code>constructor(opisanie)</code> – записва описанието в <code>this.opisanie</code> и задава <code>this.gotova = false</code>;</li>
+<li>метод <code>prevklyuchi()</code> – сменя <code>gotova</code> от <code>false</code> на <code>true</code> и обратно;</li>
+<li>метод <code>tekst()</code> – връща <code>"☐ "</code> + описанието, а за готова задача – <code>"✔ "</code> + описанието.</li></ul>`,
+  code: `class Zadacha {
+  constructor(opisanie) {
+
+  }
+}
+
+const z = new Zadacha("Да науча за контролното");
+console.log(z);
+`,
+  predict: { q: "Какво става при <code>const z = Zadacha(\"…\");</code> – <b>без</b> <code>new</code>?", choices: [["Създава се обект, както с new", false], ["TypeError: Class constructor … cannot be invoked without 'new'", true], ["z получава стойност undefined", false]], why: "Клас може да се използва само с <code>new</code>. Иначе браузърът дава грешка." },
+  check: async () => {
+    const Z = G("Zadacha");
+    if (typeof Z !== "function" || !/^class\b/.test(Function.prototype.toString.call(Z))) return [false, "Няма клас <code>Zadacha</code>."];
+    const a = new Z("A"), b = new Z("B");
+    if (a.opisanie !== "A") return [false, "<code>new Zadacha(\"A\").opisanie</code> трябва да е <code>\"A\"</code>."];
+    if (a.gotova !== false) return [false, "Новата задача трябва да има <code>gotova: false</code>."];
+    if (typeof a.prevklyuchi !== "function" || typeof a.tekst !== "function") return [false, "Липсва метод <code>prevklyuchi</code> или <code>tekst</code>."];
+    if (a.tekst() !== "☐ A") return [false, `<code>tekst()</code> на неготова задача връща <code>${esc(JSON.stringify(a.tekst()))}</code>, а трябва <code>"☐ A"</code>.`];
+    a.prevklyuchi();
+    if (a.gotova !== true || a.tekst() !== "✔ A") return [false, "След <code>prevklyuchi()</code> задачата трябва да е готова и <code>tekst()</code> да връща <code>\"✔ A\"</code>."];
+    if (b.gotova !== false) return [false, "Смяната на една задача промени и друга – всяка задача трябва да пази своето <code>gotova</code> в <code>this</code>."];
+    a.prevklyuchi();
+    if (a.gotova !== false) return [false, "Второ <code>prevklyuchi()</code> трябва да върне <code>gotova</code> на <code>false</code>."];
+    return [true, "Един клас – много независими обекти, всеки със свои данни и общи методи."];
+  }
+},
+{
+  title: "Брояч",
+  html: `<button type="button" id="plus">+1</button>
+<button type="button" id="nula">Нулирай</button>
+<p>Брой: <b id="broy">0</b></p>`,
+  text: `<p>Бутонът <b>+1</b> трябва да увеличава числото на страницата с 1, а <b>Нулирай</b> – да го връща на 0. Използвай <code>addEventListener</code>.</p>`,
+  code: `const plus = document.querySelector("#plus");
+const broy = document.querySelector("#broy");
+let n = 0;
+
+function uvelichi() {
+  n++;
+  broy.textContent = n;
+}
+
+plus.addEventListener("click", uvelichi());
+`,
+  predict: { q: "Защо началният код не работи? Виж реда с <code>addEventListener</code>.", choices: [["Липсва точка и запетая", false], ["uvelichi() се изпълнява веднага, а на addEventListener се подава резултатът ѝ (undefined)", true], ["Събитието трябва да е \"onclick\"", false]], why: "Скобите изпълняват функцията. Трябва да се подаде <b>самата</b> функция: <code>addEventListener(\"click\", uvelichi)</code>." },
+  check: async () => {
+    const p = q("#plus"), z = q("#nula"), b = q("#broy");
+    if (b.textContent.trim() !== "0") return [false, `Още преди щракване числото е ${esc(b.textContent)} – функцията се изпълнява веднага при зареждане.`];
+    p.click(); p.click(); p.click(); await wait(20);
+    if (b.textContent.trim() !== "3") return [false, `След три щраквания на „+1“ числото е ${esc(b.textContent)}, а трябва 3.`];
+    z.click(); await wait(20);
+    if (b.textContent.trim() !== "0") return [false, `След „Нулирай“ числото е ${esc(b.textContent)}.`];
+    p.click(); await wait(20);
+    if (b.textContent.trim() !== "1") return [false, "След „Нулирай“ и още едно „+1“ числото трябва да е 1 – нулирай и променливата, не само текста."];
+    return [true, "Подава се функцията, а не резултатът ѝ. Нулирането сменя и променливата, и текста."];
+  }
+},
+{
+  title: "Брой знаци на живо",
+  html: `<label for="tekst">Съобщение (до 100 знака):</label><br>
+<textarea id="tekst" maxlength="100" rows="3" cols="34"></textarea>
+<p id="ostavat">Остават 100 знака.</p>
+<style>.malko { color: #b3261e; font-weight: bold; }</style>`,
+  text: `<p>Докато потребителят пише, текстът под полето трябва да се сменя на живо: <code>Остават N знака.</code> Когато остават <b>по-малко от 10</b>, добави на параграфа клас <code>malko</code> (червен), а иначе го махни.</p>`,
+  code: `const pole = document.querySelector("#tekst");
+const ostavat = document.querySelector("#ostavat");
+
+`,
+  predict: { q: "Кое събитие настъпва при <b>всяка</b> промяна на текста в полето, докато пишеш?", choices: [["change", false], ["input", true], ["submit", false]], why: "<code>input</code> настъпва при всяка промяна. <code>change</code> за текстово поле настъпва едва когато напуснеш полето." },
+  check: async () => {
+    const t = q("#tekst"), o = q("#ostavat");
+    for (const [txt, n] of [["Здравей", 93], ["x".repeat(95), 5], ["abc", 97]]) {
+      typeIn(t, txt); await wait(20);
+      if (o.textContent.trim() !== `Остават ${n} знака.`) return [false, `При ${txt.length} написани знака текстът е „${esc(o.textContent.trim())}“, а трябва „Остават ${n} знака.“`];
+      if (o.classList.contains("malko") !== n < 10) return [false, n < 10 ? `При ${n} оставащи знака параграфът няма клас <code>malko</code>.` : `При ${n} оставащи знака класът <code>malko</code> трябва да е махнат.`];
+    }
+    if (/change/.test(SRCNC) && !/["']input["']/.test(SRCNC)) return [false, "Използвай събитието <code>input</code>."];
+    return [true, "<code>input</code> и <code>classList.toggle(\"malko\", условие)</code> – или <code>add</code>/<code>remove</code>."];
+  }
+},
+{
+  title: "Формуляр без презареждане",
+  html: `<form id="forma">
+  <label for="ime">Име:</label>
+  <input id="ime" name="ime" required>
+  <button>Добави</button>
+</form>
+<ul id="spisak"></ul>`,
+  text: `<p>При изпращане на формуляра (бутона <b>или Enter</b>) името да се добави като нов <code>&lt;li&gt;</code> в списъка, без страницата да се презарежда. Изисквания:</p>
+<ul><li>празно име или само интервали <b>не</b> се добавя;</li><li>интервалите в началото и края се премахват;</li><li>текстът се показва точно както е въведен – дори ако съдържа <code>&lt;b&gt;</code>;</li><li>след добавяне полето се изчиства.</li></ul>`,
+  code: `const forma = document.querySelector("#forma");
+const spisak = document.querySelector("#spisak");
+
+`,
+  predict: { q: "Защо слушаме <code>submit</code> на формуляра, а не <code>click</code> на бутона?", choices: [["submit е по-бързо", false], ["submit настъпва и при Enter в полето, и след проверките на браузъра (required)", true], ["click не работи на бутони във формуляр", false]], why: "Формулярът се изпраща и с бутона, и с Enter. Проверките (<code>required</code>, <code>type=\"email\"</code>) минават <b>преди</b> <code>submit</code>." },
+  check: async () => {
+    const f = q("#forma"), i = q("#ime"), s = q("#spisak");
+    i.value = "  Мария  "; f.requestSubmit(); await wait(60);
+    if (s.children.length !== 1) return [false, "След изпращане с „Мария“ в списъка няма нов ред."];
+    if (s.children[0].textContent !== "Мария") return [false, `Редът е „${esc(s.children[0].textContent)}“ – премахни интервалите с <code>trim()</code>.`];
+    if (i.value !== "") return [false, "След добавяне полето трябва да се изчисти."];
+    i.value = "   "; f.requestSubmit(); await wait(60);
+    if (s.children.length !== 1) return [false, "Име само от интервали беше добавено – провери стойността след <code>trim()</code>."];
+    i.value = "<b>Ана</b>"; f.requestSubmit(); await wait(60);
+    const li = s.children[s.children.length - 1];
+    if (!li || li.textContent !== "<b>Ана</b>" || li.querySelector("b")) return [false, "Текстът <code>&lt;b&gt;Ана&lt;/b&gt;</code> трябва да се покаже буквално. Използвай <code>textContent</code>, не <code>innerHTML</code>."];
+    return [true, "<code>submit</code> + <code>preventDefault()</code>, <code>trim()</code> и <code>textContent</code> – безопасен и удобен формуляр."];
+  },
+  reloadMsg: "Страницата се презареди – формулярът беше изпратен. Добави <code>event.preventDefault()</code> в обработчика на <code>submit</code>."
+},
+{
+  title: "Списък със задачи",
+  html: `<form id="forma"><input id="nova" required placeholder="Нова задача"> <button>Добави</button></form>
+<ul id="spisak">
+  <li><span>Да науча за контролното</span> <button type="button" class="gotovo">Готово</button> <button type="button" class="iztriy">Изтрий</button></li>
+  <li><span>Да предам проекта</span> <button type="button" class="gotovo">Готово</button> <button type="button" class="iztriy">Изтрий</button></li>
+</ul>
+<style>li.gotova span { text-decoration: line-through; color: #777; }</style>`,
+  text: `<p><b>Финална мисия.</b> Направи списъка да работи:</p>
+<ul><li><b>Добави</b> създава нов ред със същата структура: <code>&lt;span&gt;</code> с текста и двата бутона;</li>
+<li><b>Готово</b> слага или маха клас <code>gotova</code> на своя <code>&lt;li&gt;</code>;</li>
+<li><b>Изтрий</b> премахва своя <code>&lt;li&gt;</code>.</li></ul>
+<p>Бутоните трябва да работят и за <b>нови</b> редове. Използвай <b>един</b> обработчик на <code>#spisak</code> (делегиране) с <code>event.target</code>.</p>`,
+  code: `const forma = document.querySelector("#forma");
+const pole = document.querySelector("#nova");
+const spisak = document.querySelector("#spisak");
+
+// Опит 1: обработчик на всеки бутон „Изтрий“ – работи ли за нови редове?
+document.querySelectorAll(".iztriy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    b.closest("li").remove();
+  });
+});
+`,
+  predict: { q: "Обработчиците са добавени с <code>querySelectorAll(\".iztriy\")</code> при зареждане. Ще работи ли „Изтрий“ на ред, добавен <b>по-късно</b>?", choices: [["Да, querySelectorAll следи за нови елементи", false], ["Не – новият бутон не е съществувал, когато са добавяни обработчиците", true]], why: "<code>querySelectorAll</code> връща елементите, които съществуват <b>в момента</b>. Новите бутони нямат обработчик – затова се използва делегиране на родителя." },
+  check: async () => {
+    const f = q("#forma"), i = q("#nova"), s = q("#spisak");
+    const li = () => [...s.querySelectorAll(":scope > li")];
+    li()[0].querySelector(".iztriy").click(); await wait(20);
+    if (li().length !== 1) return [false, "„Изтрий“ на първия ред не го премахна."];
+    li()[0].querySelector(".gotovo").click(); await wait(20);
+    if (!li()[0].classList.contains("gotova")) return [false, "„Готово“ не сложи клас <code>gotova</code> на реда."];
+    li()[0].querySelector(".gotovo").click(); await wait(20);
+    if (li()[0].classList.contains("gotova")) return [false, "Второ „Готово“ трябва да махне класа <code>gotova</code>."];
+    i.value = "Нова тестова задача"; f.requestSubmit(); await wait(60);
+    if (li().length !== 2) return [false, "„Добави“ не създаде нов ред."];
+    const n = li()[1];
+    if (!n.querySelector("span") || n.querySelector("span").textContent.trim() !== "Нова тестова задача" || !n.querySelector(".gotovo") || !n.querySelector(".iztriy")) return [false, "Новият ред трябва да има <code>&lt;span&gt;</code> с текста и бутони с класове <code>gotovo</code> и <code>iztriy</code>."];
+    n.querySelector(".gotovo").click(); await wait(20);
+    if (!n.classList.contains("gotova")) return [false, "„Готово“ на <b>новия</b> ред не работи – използвай делегиране на <code>#spisak</code>."];
+    n.querySelector(".iztriy").click(); await wait(20);
+    if (li().length !== 1) return [false, "„Изтрий“ на <b>новия</b> ред не работи – използвай делегиране."];
+    const d = document.createElement("li");
+    d.innerHTML = '<span>Ред от проверката</span> <button type="button" class="gotovo">Готово</button> <button type="button" class="iztriy">Изтрий</button>';
+    s.append(d); d.querySelector(".gotovo").click(); await wait(20);
+    const dg = d.classList.contains("gotova"); d.querySelector(".iztriy").click(); await wait(20);
+    if (!dg || d.isConnected) return [false, "Бутоните работят само на редовете, за които си добавил обработчик. Проверката добави ред по друг начин и той не реагира. Сложи <b>един</b> обработчик на <code>#spisak</code> и използвай <code>event.target</code> (делегиране)."];
+    return [true, "Един обработчик на родителя обслужва всички бутони – и старите, и новите."];
+  },
+  reloadMsg: "Страницата се презареди при „Добави“ – добави <code>event.preventDefault()</code> в обработчика на <code>submit</code>."
+}
+];
+
+/* ====== Изпълнение в отделна страница ====== */
+/* Кодът без коментари – за проверките по текста (текст в коментар не се брои) */
+function bezKomentari(c) {
+  let o = "", i = 0, q = null;
+  while (i < c.length) {
+    const ch = c[i];
+    if (q) { o += ch; if (ch === "\\") { o += c[i + 1] || ""; i += 2; continue; } if (ch === q) q = null; i++; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { q = ch; o += ch; i++; continue; }
+    if (ch === "/" && c[i + 1] === "/") { while (i < c.length && c[i] !== "\n") i++; continue; }
+    if (ch === "/" && c[i + 1] === "*") { const e = c.indexOf("*/", i + 2); i = e < 0 ? c.length : e + 2; o += " "; continue; }
+    o += ch; i++;
+  }
+  return o;
+}
+
+const RUNNER = `(function(){
+var SEEN;
+function ser(v,d){d=d||0;var t=typeof v;
+ if(v===null)return{t:"u",v:"null"};if(t==="undefined")return{t:"u",v:"undefined"};
+ if(t==="string")return{t:"s",v:v};if(t==="number"||t==="bigint")return{t:"n",v:String(v)};if(t==="boolean")return{t:"b",v:String(v)};
+ if(t==="symbol")return{t:"u",v:String(v)};
+ if(t==="function"){var src=Function.prototype.toString.call(v);return{t:"f",v:/^class\\b/.test(src)?"class "+v.name:"ƒ "+(v.name||"")+"()"}}
+ if(v instanceof Element)return{t:"k",v:"<"+v.tagName.toLowerCase()+(v.id?"#"+v.id:"")+(v.className&&typeof v.className==="string"?"."+v.className.trim().split(/\\s+/).join("."):"")+">"};
+ if(d===0)SEEN=[];if(SEEN.indexOf(v)>=0)return{t:"m",v:"[кръгова връзка]"};SEEN.push(v);
+ if(d>3)return{t:"m",v:Array.isArray(v)?"[…]":"{…}"};
+ var arr=Array.isArray(v),e=[],m=[];
+ try{Object.keys(v).forEach(function(k){e.push([k,ser(v[k],d+1)])})}catch(x){}
+ var pr=Object.getPrototypeOf(v);
+ if(pr&&pr!==Object.prototype&&pr!==Array.prototype){Object.getOwnPropertyNames(pr).forEach(function(k){if(k!=="constructor"&&typeof pr[k]==="function")m.push(k)})}
+ return{t:"o",arr:arr,cls:!arr&&v.constructor&&v.constructor!==Object?v.constructor.name:"",e:e,m:m}}
+function send(tp,a){parent.postMessage({jk:1,id:RUNID,tp:tp,a:[].map.call(a,function(x){return ser(x)})},"*")}
+window.addEventListener("pagehide",function(){parent.postMessage({unload:1,id:RUNID},"*")});
+window.esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+console.log=console.info=function(){send("log",arguments)};
+console.warn=function(){send("warn",arguments)};
+console.error=function(){send("err",arguments)};
+console.table=function(x){send("log",[x])};
+window.alert=function(x){send("info",["[alert] "+x])};
+window.ERR=null;
+window.onerror=function(msg,u,line){var m=String(msg).replace(/^Uncaught /,"");if(!window.ERR)window.ERR=m;send("err",["Uncaught "+m+(line?"  (ред "+(line-USERLINE)+")":"")]);return true};
+window.G=function(n){try{return(0,eval)("typeof "+n+"!=='undefined'?"+n+":undefined")}catch(e){return undefined}};
+window.q=function(s){return document.querySelector(s)};
+window.wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+window.typeIn=function(el,t){el.value=t;el.dispatchEvent(new Event("input",{bubbles:true}))};
+})();`;
+let page = $("page"), runId = 0, waiting = null;
+window.addEventListener("message", e => {
+  if (!e.data || e.data.id !== runId) return;      // съобщения от предишно изпълнение се пренебрегват
+  if (e.data.jk) line(e.data.tp, e.data.a);
+  if (e.data.chk && waiting) { const w = waiting; waiting = null; w(e.data.res); }
+  if (e.data.unload && waiting) { const w = waiting; waiting = null; w(null, "reload"); }
+});
+
+function build(code, checkFn) {
+  const m = MISSIONS[state.cur];
+  const safe = s => s.replace(/<\/script/gi, "<\\/script");
+  const head = `<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8"><style>body{font:15px/1.5 Arial,sans-serif;margin:10px;color:#082d46}button{font:inherit}</style><script>var USERLINE=1,RUNID=${runId};${RUNNER}<\/script></head><body>${m.html || ""}`;
+  const pre = head + `<script>window.SRC=${JSON.stringify(code).replace(/</g, "\\u003c")};window.SRCNC=${JSON.stringify(bezKomentari(code)).replace(/</g, "\\u003c")};<\/script><script>\n`;
+  let doc = pre.replace("var USERLINE=1,", "var USERLINE=" + (pre.split("\n").length - 1) + ",") + `${safe(code)}\n<\/script>`;
+  if (checkFn) doc += `<script>(async function(){var res;try{if(window.ERR)res=[false,"В кода има грешка: <code>"+String(window.ERR).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})+"</code> – виж конзолата."];else res=await (${checkFn.toString()})();}catch(e){res=[false,"Проверката спря с грешка: <code>"+String(e.message).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})+"</code>"]}parent.postMessage({chk:1,id:RUNID,res:res},"*")})();<\/script>`;
+  return doc + "</body></html>";
+}
+function run(withCheck) {
+  return new Promise(resolve => {
+    $("console").innerHTML = "";
+    runId++;
+    const m = MISSIONS[state.cur];
+    if (withCheck) {
+      const t = setTimeout(() => { if (waiting) { waiting = null; resolve([false, "Проверката не завърши – може би кодът влиза в безкраен цикъл."]); } }, 4000);
+      waiting = (res, why) => { clearTimeout(t); resolve(why === "reload" ? [false, m.reloadMsg || "Страницата се презареди по време на проверката."] : res); };
+    } else resolve(null);
+    page.srcdoc = build($("code").value, withCheck ? m.check : null);
+  });
+}
+
+/* ====== Конзола: стойности като в DevTools ====== */
+function prev(n, d) {
+  if (n.t === "s") return d ? `<span class="v-s">"${esc(n.v)}"</span>` : esc(n.v);
+  if (n.t === "n") return `<span class="v-n">${esc(n.v)}</span>`;
+  if (n.t === "b") return `<span class="v-b">${esc(n.v)}</span>`;
+  if (n.t === "u") return `<span class="v-u">${esc(n.v)}</span>`;
+  if (n.t === "f") return `<span class="v-f">${esc(n.v)}</span>`;
+  if (n.t === "k") return `<span class="v-k">${esc(n.v)}</span>`;
+  if (n.t === "m") return `<span class="v-m">${esc(n.v)}</span>`;
+  if (d > 1) return n.arr ? `[…]` : `{…}`;
+  const inner = n.e.slice(0, 6).map(([k, v]) => (n.arr ? "" : `<span class="v-k">${esc(k)}</span>: `) + prev(v, d + 1)).join(", ") + (n.e.length > 6 ? ", …" : "");
+  return (n.cls ? esc(n.cls) + " " : "") + (n.arr ? `(${n.e.length}) [${inner}]` : `{${inner}}`);
+}
+function tree(n, d) {
+  if (n.t !== "o") return prev(n, d);
+  const rows = n.e.map(([k, v]) => `<span class="kv"><span class="v-k">${esc(k)}</span>: ${tree(v, d + 1)}</span>`).join("") +
+    (n.m.length ? `<span class="kv v-m">методи от класа: ${n.m.map(x => esc(x) + "()").join(", ")}</span>` : "");
+  return `<details${d === 0 && n.e.length <= 4 ? "" : ""}><summary>${prev(n, 0)}</summary>${rows}</details>`;
+}
+function line(tp, args) {
+  const d = document.createElement("div");
+  d.className = "ln " + tp;
+  d.innerHTML = args.map(a => tree(a, 0)).join(" ");
+  $("console").appendChild(d); $("console").scrollTop = $("console").scrollHeight;
+}
+
+/* ====== Мисии, предсказване, напредък ====== */
+const state = { cur: 0, done: MISSIONS.map(() => false), predicted: MISSIONS.map(() => null), code: MISSIONS.map(m => m.code), fb: MISSIONS.map(() => null) };
+let busy = false;
+/* Запазване в този браузър (localStorage) – при затваряне нищо не се губи */
+const KEY = "js-konzola-v1";
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }, del() { try { localStorage.removeItem(KEY); } catch (e) {} } };
+(function () {
+  const o = store.get(); if (!o || !Array.isArray(o.code) || o.code.length !== MISSIONS.length) return;
+  MISSIONS.forEach((m, i) => {
+    if (typeof o.code[i] === "string") state.code[i] = o.code[i];
+    state.done[i] = !!(o.done && o.done[i]);
+    const p = o.predicted && o.predicted[i]; state.predicted[i] = Number.isInteger(p) && p >= 0 && p < m.predict.choices.length ? p : null;
+  });
+  if (Number.isInteger(o.cur) && o.cur >= 0 && o.cur < MISSIONS.length) state.cur = o.cur;
+})();
+let saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set({ cur: state.cur, done: state.done, predicted: state.predicted, code: state.code }), 300); }
+function renderList() {
+  const sel = $("missionSel");
+  sel.innerHTML = MISSIONS.map((m, i) => `<option value="${i}">${i + 1}. ${esc(m.title)}${state.done[i] ? " ✓" : ""}</option>`).join("");
+  sel.value = String(state.cur);
+  const n = state.done.filter(Boolean).length;
+  $("progress").textContent = `Изпълнени мисии: ${n} от ${MISSIONS.length}`;
+  $("final").hidden = n !== MISSIONS.length;
+  $("finalText").textContent = `Изпълни всичките ${MISSIONS.length} мисии: обекти, свойства, масиви, класове, събития, формуляр и делегиране.`;
+}
+function renderTask() {
+  const m = MISSIONS[state.cur], p = m.predict, ans = state.predicted[state.cur], f = state.fb[state.cur];
+  const choices = p.choices.map(([t, ok], j) => `<button type="button" data-j="${j}" class="${ans === j ? (ok ? "right" : "wrong") : ""}" aria-pressed="${ans === j}" ${ans !== null ? "disabled" : ""}>${t}</button>`).join("");
+  const pfb = ans !== null ? `<div class="fb ${p.choices[ans][1] ? "ok" : "bad"}">${p.choices[ans][1] ? "Вярно. " : "Не съвсем. "}${p.why}</div>` : "";
+  $("task").innerHTML = `<h2>Мисия ${state.cur + 1}. ${esc(m.title)}</h2>${m.text}
+    <div class="predict"><b>Предскажи:</b> ${p.q}<div class="choices" role="group" aria-label="Възможни отговори">${choices}</div>${pfb}</div>
+    <div class="fb ${f ? (f[0] ? "ok" : "bad") : ""}">${f ? (f[0] ? "✔ Мисията е изпълнена. " : "") + f[1] : ""}</div>
+    ${state.done[state.cur] && state.cur < MISSIONS.length - 1 ? '<div class="tools"><button type="button" id="next">Към мисия ' + (state.cur + 2) + " →</button></div>" : ""}`;
+  const locked = ans === null;
+  $("lock").hidden = !locked;
+  $("code").readOnly = locked; $("run").disabled = locked; $("check").disabled = locked; $("restore").disabled = locked;
+  $("res").classList.toggle("bez", !m.html);
+  $("htmlBox").hidden = !m.html;
+  $("htmlView").textContent = m.html || "";
+}
+async function doCheck() {
+  if (busy) return;
+  const i = state.cur; state.code[i] = $("code").value;
+  if (state.predicted[i] === null) return;
+  busy = true; $("check").disabled = true;
+  let res = await run(true);
+  if (!res) res = [false, "Проверката не върна резултат."];
+  state.fb[i] = res; if (res[0]) state.done[i] = true;
+  busy = false; renderList(); renderTask(); save();
+}
+function goto(i) {
+  state.code[state.cur] = $("code").value;
+  state.cur = i; $("code").value = state.code[i];
+  renderList(); renderTask(); $("console").innerHTML = ""; save();
+  runId++; page.srcdoc = build("", null);
+}
+$("task").addEventListener("click", e => {
+  const b = e.target.closest(".choices button");
+  if (b && state.predicted[state.cur] === null) { state.predicted[state.cur] = +b.dataset.j; renderTask(); save(); $("code").focus(); return; }
+  if (e.target.id === "next") goto(state.cur + 1);
+});
+$("missionSel").addEventListener("change", e => goto(+e.target.value));
+$("run").addEventListener("click", () => { state.code[state.cur] = $("code").value; run(false); });
+$("check").addEventListener("click", doCheck);
+$("restore").addEventListener("click", () => { $("code").value = MISSIONS[state.cur].code; state.code[state.cur] = $("code").value; save(); $("console").innerHTML = ""; runId++; page.srcdoc = build("", null); });
+$("resetAll").addEventListener("click", () => { if (!confirm("Да изтрия ли целия напредък и написания код във всички мисии?")) return; store.del(); state.done = MISSIONS.map(() => false); state.predicted = MISSIONS.map(() => null); state.code = MISSIONS.map(m => m.code); state.fb = MISSIONS.map(() => null); state.cur = 0; $("code").value = state.code[0]; renderList(); renderTask(); $("console").innerHTML = ""; runId++; page.srcdoc = build("", null); });
+$("code").addEventListener("input", () => { state.code[state.cur] = $("code").value; save(); });
+$("code").addEventListener("keydown", e => {
+  if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); if (!$("run").disabled) { state.code[state.cur] = $("code").value; run(false); } }
+  if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); e.target.setRangeText("  ", e.target.selectionStart, e.target.selectionEnd, "end"); }
+});
+(function () {
+  const b = $("fsb");
+  if (!document.fullscreenEnabled) { b.hidden = true; return; }
+  b.addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
+  document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; b.setAttribute("aria-pressed", on); b.textContent = on ? "✕ Изход от цял екран" : "⛶ Цял екран"; });
+})();
+$("code").value = state.code[state.cur];
+renderList(); renderTask(); runId++; page.srcdoc = build("", null);
+</script>
+</body>
+</html>

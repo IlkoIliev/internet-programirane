@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Моят клас – задачите на класа</title>
+    <link rel="icon" href="images/favicon.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/zadachi.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Моят клас</h1>
+        <p>Задачите на класа за седмицата</p>
+    </header>
+
+    <main>
+        <section class="karta" aria-labelledby="h-nova">
+            <h2 id="h-nova">Нова задача</h2>
+            <form id="forma">
+                <label for="opisanie">Какво трябва да се направи?</label>
+                <div class="red">
+                    <input type="text" id="opisanie" name="opisanie" required maxlength="80" placeholder="Например: Да донеса тетрадка за лабораторното">
+                    <button id="dobavi">Добави</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="karta" aria-labelledby="h-spisak">
+            <h2 id="h-spisak">Списък</h2>
+            <p id="broyach" aria-live="polite">Оставащи задачи: 0</p>
+            <ul id="spisak"></ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 Моят клас</p>
+    </footer>
+</body>
+</html>

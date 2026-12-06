@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Скрипт в head без defer</title>
+    <!-- Грешка нарочно: скриптът се изпълнява, преди бутонът да съществува. Отвори Console (F12). -->
+    <script src="slushatel.js"></script>
+</head>
+<body>
+    <h1>Скрипт в head без defer</h1>
+    <p>Натисни бутона – нищо не става. Отвори <b>Console</b> (F12) и прочети грешката.</p>
+    <button type="button" id="buton">Натисни ме</button>
+    <p id="broy">Натискания: 0</p>
+</body>
+</html>

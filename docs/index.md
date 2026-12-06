@@ -23,7 +23,7 @@
 | Раздел | Теория | Учебна практика | Състояние |
 |---|---|---|---|
 | **1. Интернет и HTTP** | [3 урока](teoria/razdel-1/index.md) | [6 упражнения и проект](praktika/razdel-1/index.md) | ✅ Публикуван |
-| **2. Външен интерфейс (front-end): HTML, CSS, JavaScript** | [6 урока](teoria/razdel-2/index.md) | [6 упражнения](praktika/razdel-2/index.md) | 🛠️ Попълва се |
+| **2. Външен интерфейс (front-end): HTML, CSS, JavaScript** | [7 урока](teoria/razdel-2/index.md) | [7 упражнения](praktika/razdel-2/index.md) | 🛠️ Попълва се |
 | **3. ASP.NET Core MVC и бази данни** | [Преглед](teoria/razdel-3/index.md) | [Преглед](praktika/razdel-3/index.md) | ⏳ В подготовка |
 | **4. REST API** | [Преглед](teoria/razdel-4/index.md) | [Преглед](praktika/razdel-4/index.md) | ⏳ В подготовка |
 | **5. Финален проект и публикуване** | – | [Преглед](praktika/razdel-5/index.md) | ⏳ В подготовка |
@@ -50,6 +50,7 @@
 | [Урок 4. Създаване на формуляри](teoria/razdel-2/urok-04-formulyari.md) | [Упражнение 4. Формуляр „Запиши се за клуб“](praktika/razdel-2/uprazhnenie-04-formulyari.md) |
 | [Урок 5. Създаване на семантични страници](teoria/razdel-2/urok-05-semantichni-stranitsi.md) | [Упражнение 5. „Моят клас“: от div към семантика](praktika/razdel-2/uprazhnenie-05-semantika.md) |
 | [Урок 6. Създаване на адаптивно оформление на страници](teoria/razdel-2/urok-06-adaptivno-oformlenie.md) | [Упражнение 6. „Моят клас“ на телефон](praktika/razdel-2/uprazhnenie-06-adaptivno.md) |
+| [Урок 7. Увод в JavaScript. Работа с обекти и събития](teoria/razdel-2/urok-07-javascript-obekti-sabitiya.md) | [Упражнение 7. „Задачите на класа“ с JavaScript](praktika/razdel-2/uprazhnenie-07-javascript.md) |
 
 ## Интерактивни лаборатории
 
@@ -74,6 +75,7 @@
 | [Рентген на страницата](interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } | Страницата, както я „чува“ екранен четец: ориентири, статии и дърво на заглавията | Раздел 2, урок 5 |
 | [Инспектор на адаптивността](interaktivni/razdel-2/inspektor-adaptivno.html){: target="_blank" } | Като DevTools: преглед, дърво на HTML и CSS правила с промени на живо; медийни заявки, Flexbox и Grid | Раздел 2, урок 6 |
 | [Flex и Grid полигон](interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } | Подреждане с Flexbox и Grid, медийни заявки и проверка при различни ширини на екрана | Раздел 2, урок 6 |
+| [JS конзола](interaktivni/razdel-2/js-konzola.html){: target="_blank" } | JavaScript с конзола, обекти като дърво и страница; мисии за обекти, класове и събития | Раздел 2, урок 7 |
 
 ## Как да използвате учебника?
 

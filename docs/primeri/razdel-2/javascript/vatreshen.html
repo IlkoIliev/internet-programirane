@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вътрешен JavaScript</title>
+</head>
+<body>
+    <h1>Вътрешен JavaScript</h1>
+    <p id="saobshtenie">Този текст ще бъде сменен.</p>
+
+    <script>
+        // Кодът е вътре в страницата, в елемента <script>.
+        console.log("Здравей, JavaScript!");
+        document.getElementById("saobshtenie").textContent = "Текстът е сменен от вътрешен скрипт.";
+    </script>
+</body>
+</html>

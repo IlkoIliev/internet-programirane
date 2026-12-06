@@ -13,6 +13,7 @@
 | FormsLab v1.1 – учебен сървър на ASP.NET Core за изпращане на формуляри (изходен код) | [Урок 4 от Раздел 2](../teoria/razdel-2/urok-04-formulyari.md#13-formslab), [Упражнение 4](../praktika/razdel-2/uprazhnenie-04-formulyari.md) | [ZIP](../primeri/razdel-2/FormsLab_v1.1_source.zip) |
 | Протокол „„Моят клас“: от div към семантика“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 5](../praktika/razdel-2/uprazhnenie-05-semantika.md) | [Word](protokol-05-semantika.docx) |
 | Протокол „„Моят клас“ на телефон“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 6](../praktika/razdel-2/uprazhnenie-06-adaptivno.md) | [Word](protokol-06-adaptivno.docx) |
+| Протокол „„Задачите на класа“ с JavaScript“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 7](../praktika/razdel-2/uprazhnenie-07-javascript.md) | [Word](protokol-07-javascript.docx) |
 
 ## Програми
 
