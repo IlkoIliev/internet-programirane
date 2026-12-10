@@ -275,11 +275,15 @@ const MISSIONS = [
     choices: [["Само „Номер в класа“ (readonly)", true], ["Само „Паралелка“ (disabled)", false], ["И двете", false], ["Нито едно", false]],
     why: "Поле с <code>readonly</code> се изпраща, а поле с <code>disabled</code> – не." },
   check(env, doc) {
-    const k = doc.querySelector('[name="klas"]'), n = doc.querySelector('[name="nomer"]');
-    if (!k || !n) return [false, "Двете полета трябва да останат с имената си <code>nomer</code> и <code>klas</code>."];
+    const poleta = nm => [...doc.querySelectorAll('[name="' + nm + '"]')].filter(e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName));
+    const promenlivo = e => !e.disabled && e.type !== "hidden" && !e.readOnly;
+    const k = poleta("klas"), n = poleta("nomer");
+    if (!k.length || !n.length) return [false, "Двете полета трябва да останат с имената си <code>nomer</code> и <code>klas</code>."];
     if (valuesOf(env, "klas")[0] === undefined) return [false, "Паралелката още не пристига. Кой атрибут я спира?"];
-    if (!k.readOnly || k.disabled || !n.readOnly) return [false, "Стойността пристига, но полето може да се променя. Потребителят не трябва да може да редактира номера и паралелката."];
-    return [true, "<code>readonly</code> – не се променя, но се изпраща; <code>disabled</code> – не се променя и не се изпраща. Сървърът пак трябва да провери стойностите – <code>readonly</code> се маха лесно с DevTools."];
+    if (valuesOf(env, "nomer")[0] === undefined) return [false, "Номерът вече не пристига. Какво промени в неговото поле?"];
+    if (k.concat(n).some(promenlivo)) return [false, "Стойността пристига, но полето може да се променя. Потребителят не трябва да може да редактира номера и паралелката."];
+    const skrito = k.some(e => e.type === "hidden") ? " Твоят вариант със скрито поле (<code>type=\"hidden\"</code>) също е верен: видимото поле остава <code>disabled</code>, а стойността се изпраща от скритото." : "";
+    return [true, "<code>readonly</code> – не се променя, но се изпраща; <code>disabled</code> – не се променя и не се изпраща." + skrito + " Сървърът пак трябва да провери стойностите – <code>readonly</code> и скритите полета се променят лесно с DevTools."];
   }
 }];
 
