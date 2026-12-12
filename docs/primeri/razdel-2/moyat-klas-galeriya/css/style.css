@@ -1,0 +1,192 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #082d46;
+    background: #eef6fb;
+    line-height: 1.5;
+}
+
+.zaglavna {
+    background: #174967;
+    color: #fff;
+    padding: 16px 20px;
+}
+
+.zaglavna h1 {
+    margin: 0;
+    font-size: 1.6rem;
+}
+
+.zaglavna p {
+    margin: 2px 0 0;
+    opacity: 0.9;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.filtri {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filtar {
+    font: inherit;
+    padding: 6px 14px;
+    border: 2px solid #174967;
+    border-radius: 20px;
+    background: #fff;
+    color: #174967;
+    cursor: pointer;
+}
+
+.filtar.aktiven {
+    background: #174967;
+    color: #fff;
+}
+
+.broy {
+    margin: 10px 0;
+    color: #46738d;
+}
+
+.sadarzhanie {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.galeriya {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.karta {
+    font: inherit;
+    text-align: left;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(8, 45, 70, 0.2);
+}
+
+.karta img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.karta span {
+    display: block;
+    padding: 6px 8px;
+    font-size: 0.9rem;
+}
+
+.karta:hover {
+    border-color: #9fc3da;
+}
+
+.karta.aktivna {
+    border-color: #ffb62e;
+}
+
+:focus-visible {
+    outline: 3px solid #ffb62e;
+    outline-offset: 2px;
+}
+
+.pregled {
+    margin: 0;
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 1px 3px rgba(8, 45, 70, 0.2);
+}
+
+.pregled img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.pregled figcaption {
+    padding: 8px 4px 2px;
+    font-weight: bold;
+}
+
+.dobavyane {
+    margin-top: 24px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 16px 16px;
+}
+
+.dobavyane h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+}
+
+#nova-snimka {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 4px 12px;
+    align-items: end;
+}
+
+#nova-snimka .pole {
+    display: flex;
+    flex-direction: column;
+}
+
+#nova-snimka label {
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+#nova-snimka input,
+#nova-snimka select,
+#nova-snimka button {
+    font: inherit;
+    padding: 6px 8px;
+    border: 1px solid #8aa9bb;
+    border-radius: 6px;
+}
+
+#nova-snimka button {
+    background: #174967;
+    color: #fff;
+    border-color: #174967;
+    cursor: pointer;
+}
+
+footer {
+    text-align: center;
+    color: #46738d;
+    font-size: 0.85rem;
+    padding: 16px;
+}
+
+@media (max-width: 700px) {
+    .sadarzhanie {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pregled {
+        order: -1;
+    }
+}

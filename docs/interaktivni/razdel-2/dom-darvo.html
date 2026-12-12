@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOM дърво на живо</title>
+<style>
+:root{--ink:#082d46;--nav:#174967;--soft:#46738d;--line:#cfe2ee;--bg:#eef6fb;--accent:#ffb62e;--ok:#1b7a3d;--okbg:#e8f6ec;--bad:#b3261e;--badbg:#fdecea;--mono:Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header.top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header.top h1{margin:0;font-size:21px}
+header.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+.hright{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.msel{font-size:14px;display:flex;align-items:center;gap:6px}
+.msel select{font:inherit;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:#fff;color:var(--ink);max-width:min(80vw,360px)}
+.progress{font-size:14px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:14px}
+.fsb{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.fsb:hover{background:rgba(255,255,255,.12)}
+html:fullscreen body{overflow:auto}
+main.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px}
+@media (max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+h2{margin:0 0 8px;font-size:18px;color:var(--nav)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.task p{margin:6px 0}
+.task ul{margin:6px 0;padding-left:20px}
+code{font:13.5px var(--mono);background:#eef4f8;padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+.predict{background:#f7fbfd;border:1px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.predict .choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.predict .choices button{text-align:left;border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px}
+.predict .choices button[aria-pressed="true"].right{border-color:var(--ok);background:var(--okbg)}
+.predict .choices button[aria-pressed="true"].wrong{border-color:var(--bad);background:var(--badbg)}
+.predict .choices button:disabled{cursor:default;opacity:.85}
+.fb{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14.5px}
+.fb:empty{display:none}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.bad{background:var(--badbg);border-left:5px solid var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tools button{border:0;border-radius:7px;padding:6px 12px;background:var(--nav);color:#fff}
+.tools button.sec{background:#e7eef3;color:var(--ink)}
+.tools button:disabled{opacity:.5;cursor:default}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:start;position:relative}
+.tools.side{flex-direction:column;align-items:stretch;margin:0}
+.tools.side button{padding:9px 12px;text-align:center}
+.tools.side button.check{background:var(--ok)}
+@media (max-width:640px){.editor{grid-template-columns:minmax(0,1fr)}.tools.side{flex-direction:row;flex-wrap:wrap}}
+textarea#code{width:100%;min-height:260px;white-space:pre;overflow-wrap:normal;overflow-x:auto;font:13.5px/1.45 var(--mono);border:1px solid #8aa9bb;border-radius:8px;padding:8px 10px;color:var(--ink);background:#fbfdfe;resize:vertical;tab-size:2}
+.small{font-size:13px;color:var(--soft)}
+details.html{margin-top:6px;font-size:14px}
+details.html pre{margin:6px 0 0;font:12.5px/1.45 var(--mono);background:#f4f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap;max-height:200px;overflow:auto}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.res.bez{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.res{grid-template-columns:minmax(0,1fr)}}
+.res h3{margin:0 0 4px;font-size:14px;color:var(--soft);font-weight:600}
+iframe#page{display:block;width:100%;height:300px;border:2px solid var(--nav);border-radius:6px;background:#fff}
+.res.bez .stranitsa{display:none}
+#console{font:13px/1.5 var(--mono);background:#fff;border:1px solid #c5d6e1;border-radius:6px;height:150px;overflow:auto;padding:2px 0}
+#console:empty::before{content:"Натисни „▶ Изпълни“ – тук се показват console.log и грешките.";display:block;padding:4px 10px;color:#7b8f9c;font-family:Arial,sans-serif;font-size:12.5px}
+.ln{padding:2px 10px;border-bottom:1px solid #eef3f6;white-space:pre-wrap;word-break:break-word}
+.ln.err{background:#fdecea;color:#a1251b}
+.ln.warn{background:#fff7e0;color:#7a5600}
+.ln.info{color:var(--soft);font-style:italic}
+.ln details{display:inline}
+.ln details>summary{display:inline;cursor:pointer;list-style:none}
+.ln details>summary::-webkit-details-marker{display:none}
+.ln details>summary::before{content:"▸ ";color:#6b7b86}
+.ln details[open]>summary::before{content:"▾ "}
+.ln .kv{display:block;padding-left:18px}
+.v-s{color:#c41a16}.v-n{color:#1c00cf}.v-b{color:#0d22aa}.v-u{color:#80868b}.v-k{color:#881280}.v-f{color:#994500;font-style:italic}.v-m{color:#5f6b75}
+.lock{position:absolute;inset:0;background:rgba(238,246,251,.93);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-weight:600;color:var(--nav)}
+.lock[hidden]{display:none}
+.note{background:#fff8e9;border-left:6px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+.final{background:var(--okbg);border:2px solid var(--ok)}
+.final[hidden]{display:none}
+
+@media (min-width:761px){.res{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.res .konz{grid-column:1/-1}}
+@media (max-width:760px){#dtree,iframe#page{height:260px}}
+.dhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}
+.dhead label{font-size:12.5px;color:var(--soft)}
+#dtree{font:12.5px/1.45 var(--mono);background:#fff;border:1px solid #c5d6e1;border-radius:6px;height:300px;overflow:auto;padding:4px 6px}
+#dtree .kids{margin-left:14px;border-left:1px dotted #b9cddb;padding-left:4px}
+#dtree .row{display:block;width:100%;text-align:left;border:0;background:none;padding:1px 4px;border-radius:4px;color:var(--ink);font:inherit;white-space:pre-wrap;word-break:break-word;cursor:pointer}
+#dtree span.row{cursor:default}
+#dtree button.row:hover{background:#eef4f8}
+#dtree .tg{color:#881280}#dtree .an{color:#994500}#dtree .av{color:#1a1aa6}
+#dtree .tx{color:#222}#dtree .nt{color:#7b8f9c}#dtree .cm{color:#236e25;font-style:italic}
+#dtree .wsv{color:#a7b6c1}
+#dtree.bezws .nd.ws{display:none}
+#dtree .row.new{background:#e2f5e7;box-shadow:inset 3px 0 0 var(--ok)}
+#dtree .row.chg{background:#fff1d6;box-shadow:inset 3px 0 0 #d98e04}
+#dtree .bd{font:600 10.5px Arial,sans-serif;border-radius:8px;padding:0 6px;margin-left:6px;vertical-align:1px}
+#dtree .bd.new{background:var(--ok);color:#fff}#dtree .bd.chg{background:#d98e04;color:#fff}
+#dtree .rm{background:var(--badbg);border-left:4px solid var(--bad);border-radius:4px;padding:3px 8px;margin-bottom:4px;font-family:Arial,sans-serif;font-size:12.5px}
+#dstat{font-size:12px;color:var(--soft);margin-top:3px}
+.legend{font-size:12px;color:var(--soft);margin-top:4px}
+.legend span{display:inline-block;padding:0 6px;border-radius:4px;margin-right:4px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>🌳 DOM дърво на живо</h1>
+    <p>Пиши JavaScript и виж как се променя дървото на страницата – всеки елемент, текстов възел и коментар.</p>
+  </div>
+  <div class="hright">
+    <label class="msel">Мисия <select id="missionSel" aria-label="Избери мисия"></select></label>
+    <div class="progress" id="progress" aria-live="polite">Изпълнени мисии: 0 от 8</div>
+    <button type="button" class="fsb" id="fsb" aria-pressed="false" title="Цял екран (Esc – изход)">⛶ Цял екран</button>
+  </div>
+</header>
+<main class="wrap">
+  <div>
+    <section class="card task" id="task" aria-live="polite"></section>
+    <section class="card final" id="final" hidden>
+      <h2>🎉 Всички мисии са изпълнени</h2>
+      <p>Възли и елементи, колекции, атрибути, <code>data-*</code>, класове, създаване, преместване, премахване и страница от данни.</p>
+      <p>Следваща стъпка: отвори истинска страница, натисни <b>F12</b> → <b>Elements</b> и промени нещо от <b>Console</b> – дървото се обновява по същия начин.</p>
+    </section>
+    <section class="card note">
+      <b>Как се чете дървото.</b> <span style="background:#e2f5e7">Зелено</span> – възел, създаден от кода; <span style="background:#fff1d6">оранжево</span> – променен атрибут или текст; червената лента горе изброява премахнатите. Щракни възел, за да го видиш в страницата. <code>↵</code> и <code>␣</code> са нов ред и интервал в празен текстов възел.<br>
+      <b>Как се проверява.</b> При „✔ Провери мисията“ кодът се изпълнява наново в отделна, защитена страница и проверката гледа получения DOM. При някои мисии тя сменя данните или избира от падащ списък, затова се приема всяко решение, което работи правилно.<br><b>Запазване.</b> Кодът, предсказванията и изпълнените мисии се пазят само в този браузър на този компютър. Това не е система за оценяване – учителят не вижда резултатите, затова покажи екранна снимка на финалното каре.
+      <p style="margin:8px 0 0"><button type="button" id="resetAll" style="border:0;border-radius:7px;padding:5px 12px;background:#e7eef3;color:var(--ink)">Започни всички мисии отначало</button></p>
+    </section>
+  </div>
+  <div>
+    <section class="card" aria-labelledby="h-res">
+      <h2 id="h-res">1. Резултат</h2>
+      <div class="res" id="res">
+        <div class="stranitsa"><h3>Страница</h3><iframe id="page" title="Страницата на мисията" sandbox="allow-scripts allow-forms"></iframe></div>
+        <div><div class="dhead"><h3>DOM дърво</h3><label><input type="checkbox" id="showWs" checked> празни текстови възли</label></div><div id="dtree" aria-label="DOM дървото на страницата"></div><div id="dstat"></div></div>
+        <div class="konz"><h3>Конзола</h3><div id="console" role="log" aria-live="polite"></div></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-code">
+      <h2 id="h-code">2. JavaScript</h2>
+      <label for="code" class="small">Пиши код. „▶ Изпълни“ (или Ctrl + Enter) го изпълнява върху началната страница, „✔ Провери мисията“ проверява дали е изпълнена.</label>
+      <div class="editor">
+        <textarea id="code" spellcheck="false"></textarea>
+        <div class="tools side">
+          <button type="button" id="run">▶ Изпълни</button>
+          <button type="button" id="check" class="check">✔ Провери мисията</button>
+          <button type="button" class="sec" id="restore">↺ Върни началния код</button>
+        </div>
+        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в описанието на мисията.</div>
+      </div>
+      <details class="html" id="htmlBox"><summary>Началният HTML на страницата</summary><pre id="htmlView"></pre></details>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+/* В проверките (изпълняват се вътре в страницата на мисията):
+   G("име") – стойността на глобална променлива; q(селектор); qa(селектор) – масив; wait(ms); typeIn(елемент, текст);
+   LOGS – всичко, изведено с console.log (масив от масиви); ALERTS – брой извиквания на alert; ERR – първата грешка; SRCNC – кодът без коментари.
+   prep (по избор) се изпълнява само при проверка – преди кода на ученика. */
+const MISSIONS = [
+{
+  title: "Възли и елементи",
+  html: `<div id="container">
+  <h1>Заглавие на страница</h1>
+  <p class="description">Това е примерен абзац.</p>
+  <ul class="list">
+    <li>Елемент 1</li>
+    <li>Елемент 2</li>
+  </ul>
+  <!-- Това е коментар -->
+</div>`,
+  text: `<p>Разгледай <b>DOM дървото</b> вдясно. Освен елементите в него има <b>текстови възли</b> (и празни – от интервалите и новите редове в HTML) и <b>коментар</b>.</p>
+<ul><li>изведи в конзолата броя на <b>всички възли</b> в <code>#container</code> (<code>childNodes</code>) и броя <b>само на елементите</b> (<code>children</code>);</li>
+<li>смени текста на заглавието на <b>DOM на живо</b>.</li></ul>`,
+  code: `const container = document.querySelector("#container");
+
+// 1. Изведи броя на всички възли (childNodes) и само на елементите (children).
+
+// 2. Смени текста на заглавието на „DOM на живо“.
+`,
+  predict: { q: "Колко възела има в <code>container.childNodes</code>?",
+    choices: [["3 – само елементите h1, p и ul", false], ["4 – елементите и коментарът", false], ["9 – елементи, коментар и текстови възли между тях", true], ["5", false]],
+    why: "Интервалите и новите редове между таговете също са възли – текстови. Затова <code>childNodes</code> е 9, а <code>children</code> (само елементи) – 3." },
+  check: async function () {
+    const nums = [].concat.apply([], LOGS).filter(x => typeof x === "number");
+    if (nums.indexOf(9) < 0) return [false, "В конзолата няма броя на всички възли. Използвай <code>console.log(container.childNodes.length)</code>."];
+    if (nums.indexOf(3) < 0) return [false, "В конзолата няма броя на елементите. Използвай <code>container.children.length</code>."];
+    if (!/childNodes/.test(SRCNC) || !/children\b/.test(SRCNC)) return [false, "Числата трябва да идват от <code>childNodes</code> и <code>children</code>, а не да са написани на ръка."];
+    const h = q("#container h1");
+    if (!h) return [false, "Заглавието изчезна. Смени само текста му – с <code>textContent</code>."];
+    if (h.textContent.trim() !== "DOM на живо") return [false, "Текстът на заглавието трябва да е <b>DOM на живо</b>."];
+    if (q("#container").children.length !== 3) return [false, "В <code>#container</code> трябва да останат трите елемента."];
+    return [true, "Елементите са 3, а възлите – 9. В DevTools → Elements празните текстови възли не се показват, но JavaScript ги вижда в <code>childNodes</code>, <code>firstChild</code> и <code>nextSibling</code>. Затова за обхождане на елементи използвай <code>children</code>, <code>firstElementChild</code> и <code>nextElementSibling</code>."];
+  }
+},
+{
+  title: "Колекцията не е елемент",
+  html: `<p class="opisanie">Първо описание</p>
+<p class="opisanie">Второ описание</p>
+<p class="opisanie">Трето описание</p>
+<style>.sin{color:#1f4fbf;font-weight:bold}</style>`,
+  text: `<p>Началният код е взет от слайд в стари учебни материали. Изпълни го и виж какво се променя в дървото.</p>
+<p>Поправи го така, че всеки абзац да получи текст <b>Описание 1 – обновено</b>, <b>Описание 2 – обновено</b>, <b>Описание 3 – обновено</b> и CSS клас <code>sin</code>.</p>`,
+  code: `const opisaniya = document.getElementsByClassName("opisanie");
+opisaniya.textContent = "Обновено";
+`,
+  predict: { q: "Какво ще стане, ако изпълниш началния код?",
+    choices: [["И трите абзаца стават „Обновено“", false], ["Само първият абзац става „Обновено“", false], ["Нищо не се променя и няма грешка в конзолата", true], ["Конзолата показва грешка", false]],
+    why: "<code>getElementsByClassName</code> връща <b>колекция</b>. Присвояването създава ново свойство на колекцията, а абзаците остават същите – без грешка. Затова такава грешка е трудна за забелязване." },
+  check: async function () {
+    const ps = qa("p.opisanie");
+    if (ps.length !== 3) return [false, "Трите абзаца с клас <code>opisanie</code> трябва да останат."];
+    for (let i = 0; i < 3; i++) {
+      if (ps[i].textContent.trim() !== "Описание " + (i + 1) + " – обновено") return [false, "Абзац " + (i + 1) + " има текст „" + esc(ps[i].textContent.trim()) + "“. Колекцията се обхожда с цикъл – всеки елемент поотделно."];
+    }
+    if (!ps.every(p => p.classList.contains("sin"))) return [false, "Текстовете са верни. Добави и клас <code>sin</code> на всеки абзац – с <code>classList.add</code>."];
+    return [true, "Методите, които връщат <b>много</b> елементи (<code>getElementsByClassName</code>, <code>querySelectorAll</code>), връщат колекция. Промяната се прави на всеки елемент – с <code>for…of</code> или <code>forEach</code>."];
+  }
+},
+{
+  title: "Жива колекция",
+  html: `<ul id="novini">
+  <li class="nov">Нов график за консултации</li>
+  <li class="nov">Екскурзия до Рила</li>
+  <li class="nov">Турнир по шах</li>
+  <li class="nov">Ден на отворените врати</li>
+</ul>
+<style>.nov::after{content:" НОВО";color:#fff;background:#c0392b;font-size:11px;padding:1px 5px;border-radius:4px;margin-left:6px}</style>`,
+  text: `<p>Новините вече са прочетени – трябва да се махне класът <code>nov</code> от <b>всички</b>. Изпълни началния код и преброй надписите „НОВО“.</p>
+<p>Поправи кода така, че да няма нито един елемент с клас <code>nov</code>, а четирите новини да останат.</p>`,
+  code: `const novi = document.getElementsByClassName("nov");
+for (let i = 0; i < novi.length; i++) {
+  novi[i].classList.remove("nov");
+}
+`,
+  predict: { q: "Колко новини ще останат с клас <code>nov</code> след началния код?",
+    choices: [["0", false], ["1", false], ["2", true], ["4", false]],
+    why: "Колекцията от <code>getElementsByClassName</code> е <b>жива</b>: щом елемент загуби класа, той изчезва от нея и следващите се изместват напред. Цикълът прескача всеки втори. <code>querySelectorAll</code> връща <b>статичен</b> списък и няма този проблем." },
+  check: async function () {
+    const li = qa("#novini li");
+    if (li.length !== 4) return [false, "Четирите новини трябва да останат – махни само класа."];
+    const n = qa(".nov").length;
+    if (n) return [false, "Остават " + n + " новини с клас <code>nov</code>. Колекцията се променя, докато я обхождаш. Използвай <code>querySelectorAll</code>."];
+    return [true, "<code>getElementsBy…</code> връщат жива колекция (<code>HTMLCollection</code>), а <code>querySelectorAll</code> – статичен <code>NodeList</code>. Когато променяш елементите в цикъл, използвай статичния."];
+  }
+},
+{
+  title: "Атрибути и свойства",
+  html: `<p><a id="vrazka" href="https://example.com" target="_blank">Министерство на образованието</a></p>
+<p><img id="snimka" width="160" height="60" alt="снимка" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Crect width='160' height='60' fill='%23cfe2ee'/%3E%3Ccircle cx='40' cy='34' r='14' fill='%23174967'/%3E%3Ccircle cx='80' cy='34' r='14' fill='%2346738d'/%3E%3Ccircle cx='120' cy='34' r='14' fill='%23174967'/%3E%3C/svg%3E"></p>
+<p><label for="ime">Име:</label> <input id="ime" value="Иван"></p>`,
+  text: `<ul><li>връзката: <code>href</code> да е <b>https://www.mon.bg</b>, атрибутът <code>target</code> да се <b>премахне</b>, а <code>title</code> да е <b>Министерство на образованието и науката</b>;</li>
+<li>снимката: смислен <code>alt</code> – например <b>Учениците от 12 А в кабинета по информатика</b>;</li>
+<li>напиши функция <code>procheti()</code>, която връща обект <code>{ atribut: …, svoystvo: … }</code> – стойността на <b>атрибута</b> <code>value</code> на полето и неговото <b>свойство</b> <code>value</code>.</li></ul>
+<p>Проверката ще напише „Мария“ в полето и ще извика <code>procheti()</code>.</p>`,
+  code: `const vrazka = document.querySelector("#vrazka");
+const snimka = document.querySelector("#snimka");
+const pole = document.querySelector("#ime");
+
+// 1. Връзката: href, target, title
+
+// 2. Снимката: alt
+
+// 3. Функцията procheti()
+function procheti() {
+  return { atribut: "", svoystvo: "" };
+}
+`,
+  predict: { q: "В полето пише „Иван“ (от HTML). Потребителят го заменя с „Мария“. Какво връща <code>pole.getAttribute(\"value\")</code>?",
+    choices: [["\"Мария\"", false], ["\"Иван\"", true], ["\"\" – празен низ", false], ["null", false]],
+    why: "Атрибутът <code>value</code> е <b>началната</b> стойност от HTML. Това, което потребителят е написал, е в <b>свойството</b> <code>pole.value</code>." },
+  check: async function () {
+    const a = q("#vrazka"), img = q("#snimka"), p = q("#ime");
+    if (!a || !img || !p) return [false, "Елементите трябва да останат – промени само атрибутите им."];
+    if (a.getAttribute("href") !== "https://www.mon.bg") return [false, "<code>href</code> на връзката е „" + esc(a.getAttribute("href")) + "“. Използвай <code>setAttribute(\"href\", …)</code> или <code>vrazka.href = …</code>."];
+    if (a.hasAttribute("target")) return [false, "Атрибутът <code>target</code> още е там. Махни го с <code>removeAttribute</code>."];
+    if (a.getAttribute("title") !== "Министерство на образованието и науката") return [false, "Липсва <code>title</code> с текст <b>Министерство на образованието и науката</b>."];
+    const alt = (img.getAttribute("alt") || "").trim();
+    if (alt.length < 10 || alt === "снимка") return [false, "<code>alt</code> трябва да описва снимката с поне няколко думи."];
+    const f = G("procheti"); if (typeof f !== "function") return [false, "Липсва функцията <code>procheti()</code>."];
+    typeIn(p, "Мария");
+    const r = f() || {};
+    if (r.atribut !== "Иван") return [false, "<code>atribut</code> е „" + esc(r.atribut) + "“. Атрибутът се чете с <code>getAttribute(\"value\")</code>."];
+    if (r.svoystvo !== "Мария") return [false, "<code>svoystvo</code> е „" + esc(r.svoystvo) + "“. Въведеното от потребителя е в <code>pole.value</code>."];
+    return [true, "<code>getAttribute</code>/<code>setAttribute</code>/<code>removeAttribute</code> работят с атрибутите от HTML. За поле стойността, написана от потребителя, е в <b>свойството</b> <code>value</code> – атрибутът остава началната стойност."];
+  }
+},
+{
+  title: "data-* атрибути и класове",
+  html: `<div class="karta" data-ime="Мария" data-tochki="12">Мария</div>
+<div class="karta" data-ime="Иван" data-tochki="8">Иван</div>
+<div class="karta" data-ime="Петър" data-tochki="15">Петър</div>
+<div class="karta" data-ime="Ана" data-tochki="6">Ана</div>
+<p id="obshto">Общо: ? точки</p>
+<style>.karta{display:inline-block;border:2px solid #8aa9bb;border-radius:8px;padding:6px 10px;margin:3px}.otlichen{border-color:#1b7a3d;background:#e8f6ec}</style>`,
+  text: `<p>Точките на всеки ученик са в атрибута <code>data-tochki</code>.</p>
+<ul><li>в <code>#obshto</code> напиши <b>Общо: N точки</b> – сборът на точките на всички карти;</li>
+<li>картите с <b>поне 10</b> точки да получат клас <code>otlichen</code> (с <code>classList</code>, не със <code>style</code>).</li></ul>
+<p>Кодът трябва да работи и при други точки – проверката ги сменя.</p>`,
+  code: `const karti = document.querySelectorAll(".karta");
+const obshto = document.querySelector("#obshto");
+`,
+  prep: function () {
+    const k = qa(".karta"); const v = [3 + Math.floor(Math.random() * 6), 10 + Math.floor(Math.random() * 8), 4 + Math.floor(Math.random() * 5), 11 + Math.floor(Math.random() * 9)];
+    k.forEach((e, i) => e.dataset.tochki = String(v[i]));
+  },
+  predict: { q: "Какво връща <code>karta.dataset.tochki</code> за <code>data-tochki=\"12\"</code>?",
+    choices: [["Числото 12", false], ["Низа \"12\"", true], ["undefined – трябва dataset[\"data-tochki\"]", false], ["null", false]],
+    why: "Атрибутите винаги са текст. <code>dataset</code> връща <b>низ</b>; за сбор първо го превърни в число с <code>Number(...)</code>. Иначе <code>0 + \"12\" + \"8\"</code> дава \"0128\"." },
+  check: async function () {
+    const k = qa(".karta"); if (k.length !== 4) return [false, "Четирите карти трябва да останат."];
+    const sum = k.reduce((s, e) => s + Number(e.dataset.tochki), 0);
+    const t = (q("#obshto") || {}).textContent || "";
+    if (t.trim() !== "Общо: " + sum + " точки") {
+      const slepeni = k.map(e => e.dataset.tochki).join("");
+      if (t.indexOf(slepeni) >= 0) return [false, "В <code>#obshto</code> пише „" + esc(t) + "“ – числата са слепени като текст. <code>dataset</code> връща низове: използвай <code>Number(...)</code>."];
+      return [false, "В <code>#obshto</code> трябва да пише „Общо: " + sum + " точки“ (проверката смени точките), а пише „" + esc(t) + "“. Сборът трябва да се изчислява от <code>dataset</code>."];
+    }
+    for (const e of k) {
+      const ok = Number(e.dataset.tochki) >= 10;
+      if (e.classList.contains("otlichen") !== ok) return [false, "Картата на " + esc(e.dataset.ime) + " (" + e.dataset.tochki + " т.) " + (ok ? "трябва" : "не трябва") + " да има клас <code>otlichen</code>."];
+      if (e.getAttribute("style")) return [false, "Не използвай <code>style</code> – оформлението вече е в CSS класа <code>otlichen</code>."];
+    }
+    return [true, "<code>data-tochki</code> се чете като <code>dataset.tochki</code> (тиретата стават главни букви: <code>data-ime-na-uchenik</code> → <code>dataset.imeNaUchenik</code>). Стойността е низ. За оформление – <code>classList</code>, а стилът остава в CSS."];
+  }
+},
+{
+  title: "Създай, вмъкни, премести",
+  html: `<ul id="predmeti">
+  <li>Математика</li>
+</ul>`,
+  text: `<ul><li>за всеки предмет от масива <code>novi</code> създай <code>&lt;li&gt;</code> и го добави <b>в края</b> на списъка;</li>
+<li>добави <b>Български език</b> в <b>началото</b> на списъка;</li>
+<li><b>премести</b> съществуващия елемент „Математика“ в края – без да създаваш нов.</li></ul>
+<p>Крайният ред: Български език, Информатика, Английски език, История, Математика.</p>`,
+  code: `const spisak = document.querySelector("#predmeti");
+const novi = ["Информатика", "Английски език", "История"];
+
+// 1. За всеки предмет от novi – нов <li> в края на списъка.
+
+// 2. „Български език“ в началото.
+
+// 3. Премести „Математика“ в края.
+`,
+  prep: function () { q("#predmeti li").__original = true; },
+  predict: { q: "Какво става, ако извикаш <code>spisak.append(li)</code> за <code>li</code>, който <b>вече е</b> в списъка?",
+    choices: [["Появява се второ копие", false], ["Грешка – елементът вече е в страницата", false], ["Елементът се премества в края", true], ["Нищо не става", false]],
+    why: "Един възел може да е само на едно място в дървото. <code>append</code>/<code>appendChild</code> с вече съществуващ възел го <b>премества</b>. За копие има <code>cloneNode(true)</code>." },
+  check: async function () {
+    const li = qa("#predmeti li"), t = li.map(e => e.textContent.trim());
+    const exp = ["Български език", "Информатика", "Английски език", "История", "Математика"];
+    if (t.join("|") !== exp.join("|")) return [false, "Редът в списъка е: " + esc(t.join(", ")) + ". Очаква се: " + exp.join(", ") + "."];
+    if (!li[4].__original) return [false, "„Математика“ е създадена наново. Премести <b>съществуващия</b> елемент – намери го и го подай на <code>append</code>."];
+    if (qa("#predmeti > :not(li)").length) return [false, "В списъка трябва да има само <code>&lt;li&gt;</code>."];
+    return [true, "<code>createElement</code> създава възел в паметта, <code>append</code> го слага в края, <code>prepend</code> – в началото, а <code>before</code>/<code>after</code> – до друг елемент. Съществуващ възел се <b>мести</b>, не се копира."];
+  }
+},
+{
+  title: "Премахни, замени, клонирай",
+  html: `<ul id="obyavi">
+  <li>Родителска среща – 12 декември</li>
+  <li class="staro">Контролна по математика – 10 октомври</li>
+  <li>Коледен концерт – 19 декември</li>
+  <li class="staro">Есенен крос – 3 октомври</li>
+  <li>Зимна ваканция – от 23 декември</li>
+</ul>
+<p id="zaglavie">Обяви на класа</p>
+<style>.staro{color:#888}</style>`,
+  text: `<ul><li>премахни всички стари обяви (клас <code>staro</code>);</li>
+<li>замени абзаца <code>#zaglavie</code> със заглавие <code>&lt;h3&gt;</code> със същия текст – на същото място;</li>
+<li>направи <b>копие</b> на първата обява (с текста) и го добави в края на списъка.</li></ul>`,
+  code: `const obyavi = document.querySelector("#obyavi");
+const zaglavie = document.querySelector("#zaglavie");
+`,
+  predict: { q: "Какво дава <code>li.cloneNode()</code> <b>без</b> аргумент за <code>&lt;li&gt;Текст&lt;/li&gt;</code>?",
+    choices: [["<code>&lt;li&gt;Текст&lt;/li&gt;</code>", false], ["<code>&lt;li&gt;&lt;/li&gt;</code> – празен", true], ["Грешка", false], ["Същия елемент, не копие", false]],
+    why: "Без аргумент се копира само самият елемент с атрибутите му. Текстът е отделен (дъщерен) възел – копира се с <code>cloneNode(true)</code>." },
+  check: async function () {
+    if (qa(".staro").length) return [false, "Още има обяви с клас <code>staro</code>. Премахни ги с <code>remove()</code>."];
+    const li = qa("#obyavi li");
+    if (li.length !== 4) return [false, "В списъка трябва да има 4 обяви – трите актуални и копието. Сега са " + li.length + "."];
+    if (li[3].textContent !== li[0].textContent || li[3] === li[0]) return [false, "Последната обява трябва да е <b>копие</b> на първата – със същия текст. Използвай <code>cloneNode(true)</code>."];
+    if (q("p#zaglavie") || qa("p").some(p => p.textContent.trim() === "Обяви на класа")) return [false, "Абзацът още е в страницата. Използвай <code>zaglavie.replaceWith(новЕлемент)</code>."];
+    const h = qa("h3").find(e => e.textContent.trim() === "Обяви на класа");
+    if (!h) return [false, "Няма <code>&lt;h3&gt;</code> с текст „Обяви на класа“."];
+    if (!h.previousElementSibling || h.previousElementSibling.id !== "obyavi") return [false, "Заглавието трябва да е на мястото на абзаца – след списъка."];
+    return [true, "<code>remove()</code> премахва, <code>replaceWith()</code> заменя на същото място, а <code>cloneNode(true)</code> копира елемента с цялото му съдържание. Обработчиците на събития не се копират."];
+  }
+},
+{
+  title: "Страница от данни",
+  html: `<label for="filtar">Категория:</label>
+<select id="filtar">
+  <option value="vsichki">Всички</option>
+  <option value="priroda">Природа</option>
+  <option value="uchilishte">Училище</option>
+  <option value="sport">Спорт</option>
+</select>
+<p id="broy"></p>
+<div id="galeriya"></div>
+<style>.karta{border:2px solid #8aa9bb;border-radius:8px;padding:4px 10px;margin:4px 0}.karta h3{margin:2px 0;font-size:15px}.karta p{margin:0;font-size:13px;color:#46738d}</style>`,
+  text: `<p>Довърши функцията <code>pokazhi(kategoriya)</code>:</p>
+<ul><li>изчиства <code>#galeriya</code> и създава карта за всяка снимка от избраната категория (или за всички):<br><code>&lt;article class="karta" data-kategoriya="…"&gt;&lt;h3&gt;заглавие&lt;/h3&gt;&lt;p&gt;Автор: …&lt;/p&gt;&lt;/article&gt;</code></li>
+<li>в <code>#broy</code> пише <b>Показани: N от M</b>;</li>
+<li>при смяна на <code>#filtar</code> се показва избраната категория.</li></ul>
+<p>Внимание: едно заглавие съдържа HTML. То трябва да се покаже <b>като текст</b>.</p>`,
+  code: `const snimki = [
+  { zaglavie: "Изгрев на Мусала", kategoriya: "priroda", avtor: "Мария" },
+  { zaglavie: "Коледен концерт", kategoriya: "uchilishte", avtor: "Иван" },
+  { zaglavie: "Финал по волейбол", kategoriya: "sport", avtor: "Петър" },
+  { zaglavie: "Есенен поход", kategoriya: "priroda", avtor: "Ана" },
+  { zaglavie: '<img src="x" onerror="alert(1)">Нощ на науката', kategoriya: "uchilishte", avtor: "Гост" }
+];
+const galeriya = document.querySelector("#galeriya");
+const broy = document.querySelector("#broy");
+const filtar = document.querySelector("#filtar");
+
+function pokazhi(kategoriya) {
+  // 1. Изчисти галерията.
+  // 2. За всяка снимка от категорията – карта (createElement + textContent).
+  // 3. Обнови #broy.
+}
+
+pokazhi("vsichki");
+// 4. При смяна на #filtar – pokazhi(избраната стойност).
+`,
+  predict: { q: "Заглавието е <code>&lt;img src=\"x\" onerror=\"alert(1)\"&gt;Нощ на науката</code>. Какво става, ако го поставиш с <code>innerHTML</code>?",
+    choices: [["Показва се като текст", false], ["Браузърът създава <code>&lt;img&gt;</code> и изпълнява кода в <code>onerror</code>", true], ["Браузърът показва грешка и спира", false], ["Нищо не се показва", false]],
+    why: "<code>innerHTML</code> тълкува низа като HTML: създава се елемент <code>&lt;img&gt;</code>, снимката не се зарежда и се изпълнява <code>onerror</code>. Данни – винаги с <code>textContent</code>." },
+  check: async function () {
+    const S = G("snimki"); if (!Array.isArray(S)) return [false, "Масивът <code>snimki</code> липсва."];
+    const g = q("#galeriya"), b = q("#broy"), f = q("#filtar");
+    const proveri = (kat, ime) => {
+      const exp = S.filter(s => kat === "vsichki" || s.kategoriya === kat);
+      const k = Array.from(g.querySelectorAll("article.karta"));
+      if (k.length !== exp.length) return "При „" + ime + "“ трябва да има " + exp.length + " карти (<code>article.karta</code>), а има " + k.length + ".";
+      for (let i = 0; i < exp.length; i++) {
+        const h3 = k[i].querySelector("h3"), p = k[i].querySelector("p");
+        if (!h3 || h3.textContent !== exp[i].zaglavie) return "Заглавието на карта " + (i + 1) + " при „" + ime + "“ не съвпада с данните (трябва да е точно текстът от масива).";
+        if (!p || p.textContent.trim() !== "Автор: " + exp[i].avtor) return "Под заглавието на карта " + (i + 1) + " трябва да пише „Автор: " + esc(exp[i].avtor) + "“.";
+        if (k[i].dataset.kategoriya !== exp[i].kategoriya) return "Карта " + (i + 1) + " трябва да има <code>data-kategoriya=\"" + exp[i].kategoriya + "\"</code>.";
+      }
+      if (b.textContent.trim() !== "Показани: " + exp.length + " от " + S.length) return "В <code>#broy</code> при „" + ime + "“ трябва да пише „Показани: " + exp.length + " от " + S.length + "“.";
+      return "";
+    };
+    await wait(60);
+    if (g.querySelector("img") || ALERTS) return [false, "Заглавието с HTML се изпълни като код (появи се <code>&lt;img&gt;</code>). Използвай <code>textContent</code>, не <code>innerHTML</code>."];
+    let e = proveri("vsichki", "Всички"); if (e) return [false, e];
+    for (const [v, ime] of [["priroda", "Природа"], ["sport", "Спорт"], ["uchilishte", "Училище"], ["vsichki", "Всички"]]) {
+      f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); await wait(30);
+      e = proveri(v, ime); if (e) return [false, e + (v !== "vsichki" ? " Слушай събитието <code>change</code> на <code>#filtar</code>." : "")];
+    }
+    await wait(60);
+    if (g.querySelector("img") || ALERTS) return [false, "Заглавието с HTML се изпълни като код. Използвай <code>textContent</code>."];
+    return [true, "Това е основният модел на динамична страница: <b>данни → функция, която изгражда DOM → събитие, което я извиква отново</b>. Данните се поставят с <code>textContent</code>, а категорията – в <code>data-*</code>."];
+  }
+}];
+
+/* ====== Изпълнение в отделна страница ====== */
+/* Кодът без коментари – за проверките по текста (текст в коментар не се брои) */
+function bezKomentari(c) {
+  let o = "", i = 0, q = null;
+  while (i < c.length) {
+    const ch = c[i];
+    if (q) { o += ch; if (ch === "\\") { o += c[i + 1] || ""; i += 2; continue; } if (ch === q) q = null; i++; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { q = ch; o += ch; i++; continue; }
+    if (ch === "/" && c[i + 1] === "/") { while (i < c.length && c[i] !== "\n") i++; continue; }
+    if (ch === "/" && c[i + 1] === "*") { const e = c.indexOf("*/", i + 2); i = e < 0 ? c.length : e + 2; o += " "; continue; }
+    o += ch; i++;
+  }
+  return o;
+}
+
+/* Помощници вътре в страницата: конзола, грешки, G, q, qa, wait, typeIn */
+function runnerAgent() {
+  var SEEN;
+  function nodeLabel(v) {
+    if (v.nodeType === 1) return "<" + v.tagName.toLowerCase() + (v.id ? "#" + v.id : "") + (typeof v.className === "string" && v.className.trim() ? "." + v.className.trim().split(/\s+/).join(".") : "") + ">";
+    if (v.nodeType === 3) return "#text " + JSON.stringify(v.nodeValue.length > 40 ? v.nodeValue.slice(0, 40) + "…" : v.nodeValue);
+    if (v.nodeType === 8) return "<!--" + v.nodeValue + "-->";
+    if (v.nodeType === 9) return "#document";
+    return v.nodeName;
+  }
+  function ser(v, d) {
+    d = d || 0; var t = typeof v;
+    if (v === null) return { t: "u", v: "null" }; if (t === "undefined") return { t: "u", v: "undefined" };
+    if (t === "string") return { t: "s", v: v }; if (t === "number" || t === "bigint") return { t: "n", v: String(v) }; if (t === "boolean") return { t: "b", v: String(v) };
+    if (t === "symbol") return { t: "u", v: String(v) };
+    if (t === "function") { var src = Function.prototype.toString.call(v); return { t: "f", v: /^class\b/.test(src) ? "class " + v.name : "ƒ " + (v.name || "") + "()" }; }
+    if (v instanceof Node) return { t: "k", v: nodeLabel(v) };
+    if (d === 0) SEEN = []; if (SEEN.indexOf(v) >= 0) return { t: "m", v: "[кръгова връзка]" }; SEEN.push(v);
+    if (d > 3) return { t: "m", v: Array.isArray(v) ? "[…]" : "{…}" };
+    var list = v instanceof NodeList || v instanceof HTMLCollection || v instanceof DOMTokenList;
+    var arr = Array.isArray(v) || list, e = [], m = [];
+    try { if (list) { for (var i = 0; i < v.length; i++) e.push([String(i), ser(v[i], d + 1)]); } else Object.keys(v).forEach(function (k) { e.push([k, ser(v[k], d + 1)]); }); } catch (x) {}
+    var pr = Object.getPrototypeOf(v);
+    if (!list && pr && pr !== Object.prototype && pr !== Array.prototype && !(v instanceof DOMStringMap)) { Object.getOwnPropertyNames(pr).forEach(function (k) { if (k !== "constructor" && typeof pr[k] === "function") m.push(k); }); }
+    return { t: "o", arr: arr, cls: list ? v.constructor.name : (!arr && v.constructor && v.constructor !== Object ? v.constructor.name : ""), e: e, m: m };
+  }
+  function send(tp, a) { window.LOGS.push([].slice.call(a)); parent.postMessage({ jk: 1, id: RUNID, tp: tp, a: [].map.call(a, function (x) { return ser(x); }) }, "*"); }
+  window.LOGS = []; window.ALERTS = 0; window.ERR = null;
+  window.addEventListener("pagehide", function () { parent.postMessage({ unload: 1, id: RUNID }, "*"); });
+  window.esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  console.log = console.info = function () { send("log", arguments); };
+  console.warn = function () { send("warn", arguments); };
+  console.error = function () { send("err", arguments); };
+  console.table = function (x) { send("log", [x]); };
+  window.alert = function (x) { window.ALERTS++; send("info", ["[alert] " + x]); };
+  window.onerror = function (msg, u, line) { var m = String(msg).replace(/^Uncaught /, ""); if (!window.ERR) window.ERR = m; send("err", ["Uncaught " + m + (line ? "  (ред " + (line - USERLINE) + ")" : "")]); return true; };
+  window.G = function (n) { try { return (0, eval)("typeof " + n + "!=='undefined'?" + n + ":undefined"); } catch (e) { return undefined; } };
+  window.q = function (s) { return document.querySelector(s); };
+  window.qa = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  window.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  window.typeIn = function (el, t) { el.value = t; el.dispatchEvent(new Event("input", { bubbles: true })); };
+}
+
+/* Живото DOM дърво: снимка преди кода, после – при всяка промяна; новите и променените възли се отбелязват */
+function treeAgent() {
+  var ids = new WeakMap(), nodes = new Map(), nid = 0, pre = null, preLabel = {}, preParent = {};
+  function idOf(n) { if (!ids.has(n)) { ids.set(n, ++nid); } var i = ids.get(n); nodes.set(i, n); return i; }
+  function sig(n) { return n.nodeType === 1 ? Array.prototype.map.call(n.attributes, function (a) { return a.name + "=" + a.value; }).join("\u0001") : n.nodeValue; }
+  function skip(n) { return n.nodeType === 1 && (n.tagName === "SCRIPT" || n.tagName === "STYLE"); }
+  function lab(n) { return n.nodeType === 1 ? "<" + n.tagName.toLowerCase() + ">" + (n.textContent.trim() ? " " + n.textContent.trim().slice(0, 40) : "") : n.nodeType === 8 ? "коментар" : "текст „" + n.nodeValue.trim().slice(0, 40) + "“"; }
+  function walk(n, f, par) { Array.prototype.forEach.call(n.childNodes, function (c) { if (skip(c)) return; f(c, par); walk(c, f, idOf(c)); }); }
+  window.__PRE = function () { pre = {}; walk(document.body, function (c, par) { var i = idOf(c); pre[i] = sig(c); preLabel[i] = lab(c); preParent[i] = par; }, 0); };
+  function ser(n) {
+    var i = idOf(n), o = { i: i, t: n.nodeType, st: pre && !(i in pre) ? "new" : pre && pre[i] !== sig(n) ? "chg" : "" };
+    if (n.nodeType === 1) { o.tag = n.tagName.toLowerCase(); o.at = Array.prototype.map.call(n.attributes, function (a) { return [a.name, a.value]; }); o.k = []; Array.prototype.forEach.call(n.childNodes, function (c) { if (!skip(c)) o.k.push(ser(c)); }); }
+    else o.v = n.nodeValue;
+    return o;
+  }
+  function send() {
+    var tree = [], seen = {};
+    Array.prototype.forEach.call(document.body.childNodes, function (c) { if (!skip(c)) tree.push(ser(c)); });
+    walk(document.body, function (c) { seen[ids.get(c)] = 1; }, 0);
+    var removed = [];
+    if (pre) for (var k in pre) { if (!seen[k] && !(preParent[k] && !seen[preParent[k]] && preParent[k] in pre)) { if (preLabel[k].indexOf("текст „“") !== 0) removed.push(preLabel[k]); } }
+    parent.postMessage({ dt: 1, id: RUNID, tree: tree, removed: removed }, "*");
+  }
+  var t = null;
+  window.__POST = function () { send(); new MutationObserver(function () { clearTimeout(t); t = setTimeout(send, 40); }).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); };
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.hl === undefined) return;
+    var n = nodes.get(e.data.hl); if (!n) return; if (n.nodeType !== 1) n = n.parentElement; if (!n || n === document.body || !n.isConnected) return;
+    if (n.scrollIntoView) n.scrollIntoView({ block: "nearest" });
+    var r = n.getBoundingClientRect(), o = document.createElement("div");
+    o.style.cssText = "position:absolute;pointer-events:none;z-index:99999;border:3px solid #ffb62e;border-radius:3px;left:" + (r.left + scrollX - 4) + "px;top:" + (r.top + scrollY - 4) + "px;width:" + (r.width + 2) + "px;height:" + (r.height + 2) + "px";
+    document.documentElement.appendChild(o); setTimeout(function () { o.remove(); }, 1200);
+  });
+}
+
+let page = $("page"), runId = 0, waiting = null, lastTree = null;
+window.addEventListener("message", e => {
+  if (!e.data || e.data.id !== runId) return;      // съобщения от предишно изпълнение се пренебрегват
+  if (e.data.jk) line(e.data.tp, e.data.a);
+  if (e.data.dt) { lastTree = e.data; drawTree(); }
+  if (e.data.chk && waiting) { const w = waiting; waiting = null; w(e.data.res); }
+  if (e.data.unload && waiting) { const w = waiting; waiting = null; w(null, "reload"); }
+});
+
+function build(code, withCheck) {
+  const m = MISSIONS[state.cur];
+  const safe = s => s.replace(/<\/script/gi, "<\\/script");
+  const head = `<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8"><style>body{font:15px/1.5 Arial,sans-serif;margin:10px;color:#082d46}button,select,input{font:inherit}</style><script>var USERLINE=1,RUNID=${runId};(${runnerAgent.toString()})();(${treeAgent.toString()})();<\/script></head><body>${(m.html || "").trim()}`;
+  const prep = withCheck && m.prep ? `<script>(${m.prep.toString()})();<\/script>` : "";
+  const pre = head + prep + `<script>window.SRC=${JSON.stringify(code).replace(/</g, "\\u003c")};window.SRCNC=${JSON.stringify(bezKomentari(code)).replace(/</g, "\\u003c")};__PRE();<\/script><script>\n`;
+  let doc = pre.replace("var USERLINE=1,", "var USERLINE=" + (pre.split("\n").length - 1) + ",") + `${safe(code)}\n<\/script><script>__POST();<\/script>`;
+  if (withCheck) doc += `<script>(async function(){var res;try{if(window.ERR)res=[false,"В кода има грешка: <code>"+esc(window.ERR)+"</code> – виж конзолата."];else res=await (${m.check.toString()})();}catch(e){res=[false,"Проверката спря с грешка: <code>"+esc(e.message)+"</code>"]}parent.postMessage({chk:1,id:RUNID,res:res},"*")})();<\/script>`;
+  return doc + "</body></html>";
+}
+function run(withCheck) {
+  return new Promise(resolve => {
+    $("console").innerHTML = "";
+    runId++;
+    const m = MISSIONS[state.cur];
+    if (withCheck) {
+      const t = setTimeout(() => { if (waiting) { waiting = null; resolve([false, "Проверката не завърши – може би кодът влиза в безкраен цикъл."]); } }, 4000);
+      waiting = (res, why) => { clearTimeout(t); resolve(why === "reload" ? [false, m.reloadMsg || "Страницата се презареди по време на проверката."] : res); };
+    } else resolve(null);
+    page.srcdoc = build(withCheck || $("code").value ? $("code").value : "", withCheck);
+  });
+}
+function showStart() { $("console").innerHTML = ""; runId++; page.srcdoc = build("", false); }
+
+/* ====== Конзола: стойности като в DevTools ====== */
+function prev(n, d) {
+  if (n.t === "s") return d ? `<span class="v-s">"${esc(n.v)}"</span>` : esc(n.v);
+  if (n.t === "n") return `<span class="v-n">${esc(n.v)}</span>`;
+  if (n.t === "b") return `<span class="v-b">${esc(n.v)}</span>`;
+  if (n.t === "u") return `<span class="v-u">${esc(n.v)}</span>`;
+  if (n.t === "f") return `<span class="v-f">${esc(n.v)}</span>`;
+  if (n.t === "k") return `<span class="v-k">${esc(n.v)}</span>`;
+  if (n.t === "m") return `<span class="v-m">${esc(n.v)}</span>`;
+  if (d > 1) return n.arr ? `[…]` : `{…}`;
+  const inner = n.e.slice(0, 6).map(([k, v]) => (n.arr ? "" : `<span class="v-k">${esc(k)}</span>: `) + prev(v, d + 1)).join(", ") + (n.e.length > 6 ? ", …" : "");
+  return (n.cls ? esc(n.cls) + " " : "") + (n.arr ? `(${n.e.length}) [${inner}]` : `{${inner}}`);
+}
+function tree(n, d) {
+  if (n.t !== "o") return prev(n, d);
+  const rows = n.e.map(([k, v]) => `<span class="kv"><span class="v-k">${esc(k)}</span>: ${tree(v, d + 1)}</span>`).join("") +
+    (n.m.length ? `<span class="kv v-m">методи от класа: ${n.m.map(x => esc(x) + "()").join(", ")}</span>` : "");
+  return `<details><summary>${prev(n, 0)}</summary>${rows}</details>`;
+}
+function line(tp, args) {
+  const d = document.createElement("div");
+  d.className = "ln " + tp;
+  d.innerHTML = args.map(a => tree(a, 0)).join(" ");
+  $("console").appendChild(d); $("console").scrollTop = $("console").scrollHeight;
+}
+
+/* ====== DOM дърво ====== */
+function wsShow(v) { return v.replace(/\n/g, "↵").replace(/ /g, "␣").replace(/\t/g, "⇥"); }
+function nodeHtml(n) {
+  const badge = n.st === "new" ? '<span class="bd new">нов</span>' : n.st === "chg" ? '<span class="bd chg">променен</span>' : "";
+  if (n.t === 1) {
+    const at = n.at.map(([k, v]) => ` <span class="an">${esc(k)}</span>=<span class="av">"${esc(v.length > 60 ? v.slice(0, 60) + "…" : v)}"</span>`).join("");
+    const kids = n.k.map(nodeHtml).join("");
+    return `<div class="nd"><button type="button" class="row el ${n.st}" data-i="${n.i}" title="Посочи в страницата"><span class="tg">&lt;${esc(n.tag)}</span>${at}<span class="tg">&gt;</span>${badge}</button>${kids ? `<div class="kids">${kids}</div>` : ""}</div>`;
+  }
+  if (n.t === 3) {
+    const ws = !n.v.trim();
+    return `<div class="nd${ws ? " ws" : ""}"><button type="button" class="row tx ${n.st}" data-i="${n.i}"><span class="nt">#text</span> ${ws ? `<span class="wsv">${esc(wsShow(n.v))}</span>` : `"${esc(n.v.length > 60 ? n.v.slice(0, 60) + "…" : n.v)}"`}${badge}</button></div>`;
+  }
+  if (n.t === 8) return `<div class="nd"><button type="button" class="row cm ${n.st}" data-i="${n.i}">&lt;!--${esc(n.v)}--&gt;${badge}</button></div>`;
+  return "";
+}
+function drawTree() {
+  const box = $("dtree");
+  if (!lastTree) { box.innerHTML = ""; return; }
+  const cnt = { el: 0, tx: 0, ws: 0, cm: 0 };
+  (function c(a) { a.forEach(n => { if (n.t === 1) { cnt.el++; c(n.k); } else if (n.t === 3) { if (n.v.trim()) cnt.tx++; else cnt.ws++; } else if (n.t === 8) cnt.cm++; }); })(lastTree.tree);
+  const rm = lastTree.removed.length ? `<div class="rm"><b>Премахнати (${lastTree.removed.length}):</b> ${lastTree.removed.slice(0, 6).map(esc).join(" · ")}${lastTree.removed.length > 6 ? " …" : ""}</div>` : "";
+  box.innerHTML = rm + `<div class="nd root"><span class="row el"><span class="tg">&lt;body&gt;</span></span><div class="kids">${lastTree.tree.map(nodeHtml).join("")}</div></div>`;
+  $("dstat").textContent = `елементи: ${cnt.el} · текстови: ${cnt.tx} · празни текстови: ${cnt.ws} · коментари: ${cnt.cm}`;
+}
+$("dtree").addEventListener("click", e => { const b = e.target.closest("button.row[data-i]"); if (b && page.contentWindow) page.contentWindow.postMessage({ hl: +b.dataset.i }, "*"); });
+$("showWs").addEventListener("change", e => { $("dtree").classList.toggle("bezws", !e.target.checked); });
+
+/* ====== Мисии, предсказване, напредък ====== */
+const state = { cur: 0, done: MISSIONS.map(() => false), predicted: MISSIONS.map(() => null), code: MISSIONS.map(m => m.code), fb: MISSIONS.map(() => null) };
+let busy = false;
+/* Запазване в този браузър (localStorage) – при затваряне нищо не се губи */
+const KEY = "dom-darvo-v1";
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }, del() { try { localStorage.removeItem(KEY); } catch (e) {} } };
+(function () {
+  const o = store.get(); if (!o || !Array.isArray(o.code) || o.code.length !== MISSIONS.length) return;
+  MISSIONS.forEach((m, i) => {
+    if (typeof o.code[i] === "string") state.code[i] = o.code[i];
+    state.done[i] = !!(o.done && o.done[i]);
+    const p = o.predicted && o.predicted[i]; state.predicted[i] = Number.isInteger(p) && p >= 0 && p < m.predict.choices.length ? p : null;
+  });
+  if (Number.isInteger(o.cur) && o.cur >= 0 && o.cur < MISSIONS.length) state.cur = o.cur;
+})();
+let saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set({ cur: state.cur, done: state.done, predicted: state.predicted, code: state.code }), 300); }
+function renderList() {
+  const sel = $("missionSel");
+  sel.innerHTML = MISSIONS.map((m, i) => `<option value="${i}">${i + 1}. ${esc(m.title)}${state.done[i] ? " ✓" : ""}</option>`).join("");
+  sel.value = String(state.cur);
+  const n = state.done.filter(Boolean).length;
+  $("progress").textContent = `Изпълнени мисии: ${n} от ${MISSIONS.length}`;
+  $("final").hidden = n !== MISSIONS.length;
+}
+function renderTask() {
+  const m = MISSIONS[state.cur], p = m.predict, ans = state.predicted[state.cur], f = state.fb[state.cur];
+  const choices = p.choices.map(([t, ok], j) => `<button type="button" data-j="${j}" class="${ans === j ? (ok ? "right" : "wrong") : ""}" aria-pressed="${ans === j}" ${ans !== null ? "disabled" : ""}>${t}</button>`).join("");
+  const pfb = ans !== null ? `<div class="fb ${p.choices[ans][1] ? "ok" : "bad"}">${p.choices[ans][1] ? "Вярно. " : "Не съвсем. "}${p.why}</div>` : "";
+  $("task").innerHTML = `<h2>Мисия ${state.cur + 1}. ${esc(m.title)}</h2>${m.text}
+    <div class="predict"><b>Предскажи:</b> ${p.q}<div class="choices" role="group" aria-label="Възможни отговори">${choices}</div>${pfb}</div>
+    <div class="fb ${f ? (f[0] ? "ok" : "bad") : ""}">${f ? (f[0] ? "✔ Мисията е изпълнена. " : "") + f[1] : ""}</div>
+    ${state.done[state.cur] && state.cur < MISSIONS.length - 1 ? '<div class="tools"><button type="button" id="next">Към мисия ' + (state.cur + 2) + " →</button></div>" : ""}`;
+  const locked = ans === null;
+  $("lock").hidden = !locked;
+  $("code").readOnly = locked; $("run").disabled = locked; $("check").disabled = locked; $("restore").disabled = locked;
+  $("htmlView").textContent = (m.html || "").trim();
+}
+async function doCheck() {
+  if (busy) return;
+  const i = state.cur; state.code[i] = $("code").value;
+  if (state.predicted[i] === null) return;
+  busy = true; $("check").disabled = true;
+  let res = await run(true);
+  if (!res) res = [false, "Проверката не върна резултат."];
+  state.fb[i] = res; if (res[0]) state.done[i] = true;
+  busy = false; renderList(); renderTask(); save();
+}
+function goto(i) {
+  state.code[state.cur] = $("code").value;
+  state.cur = i; $("code").value = state.code[i];
+  renderList(); renderTask(); save(); showStart();
+}
+$("task").addEventListener("click", e => {
+  const b = e.target.closest(".choices button");
+  if (b && state.predicted[state.cur] === null) { state.predicted[state.cur] = +b.dataset.j; renderTask(); save(); $("code").focus(); return; }
+  if (e.target.id === "next") goto(state.cur + 1);
+});
+$("missionSel").addEventListener("change", e => goto(+e.target.value));
+$("run").addEventListener("click", () => { state.code[state.cur] = $("code").value; run(false); });
+$("check").addEventListener("click", doCheck);
+$("restore").addEventListener("click", () => { $("code").value = MISSIONS[state.cur].code; state.code[state.cur] = $("code").value; save(); showStart(); });
+$("resetAll").addEventListener("click", () => { if (!confirm("Да изтрия ли целия напредък и написания код във всички мисии?")) return; store.del(); state.done = MISSIONS.map(() => false); state.predicted = MISSIONS.map(() => null); state.code = MISSIONS.map(m => m.code); state.fb = MISSIONS.map(() => null); state.cur = 0; $("code").value = state.code[0]; renderList(); renderTask(); showStart(); });
+$("code").addEventListener("input", () => { state.code[state.cur] = $("code").value; save(); });
+$("code").addEventListener("keydown", e => {
+  if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); if (!$("run").disabled) { state.code[state.cur] = $("code").value; run(false); } }
+  if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); e.target.setRangeText("  ", e.target.selectionStart, e.target.selectionEnd, "end"); }
+});
+(function () {
+  const b = $("fsb");
+  if (!document.fullscreenEnabled) { b.hidden = true; return; }
+  b.addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
+  document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; b.setAttribute("aria-pressed", on); b.textContent = on ? "✕ Изход от цял екран" : "⛶ Цял екран"; });
+})();
+$("code").value = state.code[state.cur];
+renderList(); renderTask(); showStart();
+</script>
+</body>
+</html>

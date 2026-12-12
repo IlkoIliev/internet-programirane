@@ -14,6 +14,7 @@
 | Протокол „„Моят клас“: от div към семантика“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 5](../praktika/razdel-2/uprazhnenie-05-semantika.md) | [Word](protokol-05-semantika.docx) |
 | Протокол „„Моят клас“ на телефон“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 6](../praktika/razdel-2/uprazhnenie-06-adaptivno.md) | [Word](protokol-06-adaptivno.docx) |
 | Протокол „„Задачите на класа“ с JavaScript“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 7](../praktika/razdel-2/uprazhnenie-07-javascript.md) | [Word](protokol-07-javascript.docx) |
+| Протокол „„Галерията на класа““ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 8](../praktika/razdel-2/uprazhnenie-08-dom.md) | [Word](protokol-08-dom.docx) |
 
 ## Програми
 

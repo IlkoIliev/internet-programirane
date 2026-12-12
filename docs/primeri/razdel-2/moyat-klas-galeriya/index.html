@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Галерията на 12 „А“</title>
+    <link rel="icon" href="images/favicon.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/galeriya.js" defer></script>
+</head>
+<body>
+    <header class="zaglavna">
+        <h1>Галерията на 12 „А“</h1>
+        <p>Снимки от учебната година</p>
+    </header>
+
+    <main>
+        <nav class="filtri" aria-label="Категории">
+            <button type="button" class="filtar aktiven" data-kategoriya="vsichki">Всички</button>
+            <button type="button" class="filtar" data-kategoriya="priroda">Природа</button>
+            <button type="button" class="filtar" data-kategoriya="uchilishte">Училище</button>
+            <button type="button" class="filtar" data-kategoriya="sport">Спорт</button>
+        </nav>
+        <p id="broy" class="broy">Показани: 0 от 0</p>
+
+        <div class="sadarzhanie">
+            <section id="galeriya" class="galeriya" aria-label="Снимки"></section>
+
+            <figure id="pregled" class="pregled">
+                <img id="golyama" src="images/izberi.svg" alt="Още няма избрана снимка" width="480" height="300">
+                <figcaption id="nadpis">Избери снимка от галерията.</figcaption>
+            </figure>
+        </div>
+
+        <section class="dobavyane">
+            <h2>Добави снимка</h2>
+            <form id="nova-snimka">
+                <div class="pole">
+                    <label for="zaglavie">Заглавие</label>
+                    <input type="text" id="zaglavie" name="zaglavie" maxlength="60" required>
+                </div>
+                <div class="pole">
+                    <label for="avtor">Автор</label>
+                    <input type="text" id="avtor" name="avtor" maxlength="40" required>
+                </div>
+                <div class="pole">
+                    <label for="kategoriya">Категория</label>
+                    <select id="kategoriya" name="kategoriya">
+                        <option value="priroda">Природа</option>
+                        <option value="uchilishte">Училище</option>
+                        <option value="sport">Спорт</option>
+                    </select>
+                </div>
+                <div class="pole">
+                    <label for="fail">Снимка</label>
+                    <select id="fail" name="fail">
+                        <option value="musala.svg">Планина</option>
+                        <option value="koncert.svg">Сцена</option>
+                        <option value="voleybol.svg">Игрище</option>
+                        <option value="pohod.svg">Гора</option>
+                        <option value="otvoreni-vrati.svg">Училище</option>
+                        <option value="kros.svg">Писта</option>
+                    </select>
+                </div>
+                <button type="submit">Добави</button>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <p>Илюстрациите са създадени за упражнението.</p>
+    </footer>
+</body>
+</html>

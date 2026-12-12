@@ -15,6 +15,7 @@
 | 5 | [**„Моят клас“: от div към семантика**](uprazhnenie-05-semantika.md) | [Урок 5. Създаване на семантични страници](../../teoria/razdel-2/urok-05-semantichni-stranitsi.md) | Google Chrome, Visual Studio Code, [Рентген на страницата](../../interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } | 2 часа |
 | 6 | [**„Моят клас“ на телефон**](uprazhnenie-06-adaptivno.md) | [Урок 6. Създаване на адаптивно оформление на страници](../../teoria/razdel-2/urok-06-adaptivno-oformlenie.md) | Google Chrome, Visual Studio Code, [Flex и Grid полигон](../../interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } | 2 часа |
 | 7 | [**„Задачите на класа“ с JavaScript**](uprazhnenie-07-javascript.md) | [Урок 7. Увод в JavaScript. Работа с обекти и събития](../../teoria/razdel-2/urok-07-javascript-obekti-sabitiya.md) | Google Chrome, Visual Studio Code, [JS конзола](../../interaktivni/razdel-2/js-konzola.html){: target="_blank" } | 2 часа |
+| 8 | [**„Галерията на класа“**](uprazhnenie-08-dom.md) | [Урок 8. Принципи на DOM. Манипулиране на DOM](../../teoria/razdel-2/urok-08-dom.md) | Google Chrome, Visual Studio Code, [DOM дърво на живо](../../interaktivni/razdel-2/dom-darvo.html){: target="_blank" } | 2 часа |
 
 ## Интерактивни конструктори и симулатор
 
@@ -27,8 +28,6 @@
 - [**Рентген на страницата**](../../interaktivni/razdel-2/rentgen-na-stranitsata.html){: target="_blank" } – мисии за ориентири, статии и стълбица на заглавията, както ги използва екранен четец.
 - [**Flex и Grid полигон**](../../interaktivni/razdel-2/flex-grid-poligon.html){: target="_blank" } – мисии за подреждане с Flexbox и Grid и за медийни заявки; решението се проверява при няколко ширини на екрана.
 - [**JS конзола**](../../interaktivni/razdel-2/js-konzola.html){: target="_blank" } – мисии за обекти, класове и събития; проверката сама натиска бутони, пише в полета и изпраща формуляри.
-
-!!! note "Следващи упражнения"
-    Упражненията към следващата тема от раздела – DOM – ще бъдат добавени тук.
+- [**DOM дърво на живо**](../../interaktivni/razdel-2/dom-darvo.html){: target="_blank" } – мисии за възли, колекции, атрибути и създаване на елементи; дървото показва всяка промяна.
 
 [Към началото на учебната практика](../index.md)
