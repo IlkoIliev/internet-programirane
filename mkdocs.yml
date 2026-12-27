@@ -36,6 +36,7 @@ nav:
       - Раздел 3:
           - Преглед на раздела: teoria/razdel-3/index.md
           - "Урок 1. Работа с MVC концепцията – модел, изглед, контролер": teoria/razdel-3/urok-01-mvc.md
+          - "Урок 2. Комуникация на БД в уеб приложение": teoria/razdel-3/urok-02-komunikatsia-bd.md
       - Раздел 4: teoria/razdel-4/index.md
 
   - Учебна практика:
@@ -63,6 +64,7 @@ nav:
       - Раздел 3:
           - Преглед на раздела: praktika/razdel-3/index.md
           - "Упражнение 1. „Училищни клубове“ – първото MVC приложение": praktika/razdel-3/uprazhnenie-01-mvc.md
+          - "Упражнение 2. „Училищни клубове“ с база данни": praktika/razdel-3/uprazhnenie-02-bd.md
       - Раздел 4: praktika/razdel-4/index.md
       - Раздел 5: praktika/razdel-5/index.md
 

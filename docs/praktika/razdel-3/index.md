@@ -9,11 +9,13 @@
 | № | Упражнение | Към урока | Инструменти | Време |
 |---:|---|---|---|---|
 | 1 | [**„Училищни клубове“ – първото MVC приложение**](uprazhnenie-01-mvc.md) | [Урок 1. Работа с MVC концепцията](../../teoria/razdel-3/urok-01-mvc.md) | Visual Studio, Google Chrome, [Пътят на заявката в MVC](../../interaktivni/razdel-3/mvc-marshrutizator.html){: target="_blank" } | 2 часа |
+| 2 | [**„Училищни клубове“ с база данни**](uprazhnenie-02-bd.md) | [Урок 2. Комуникация на БД в уеб приложение](../../teoria/razdel-3/urok-02-komunikatsia-bd.md) | Visual Studio, SQL Server LocalDB, Google Chrome, [Пътят на данните](../../interaktivni/razdel-3/patyat-na-dannite.html){: target="_blank" } | 2 часа |
 
 Следващите упражнения се подготвят.
 
 ## Интерактивни лаборатории
 
 - [**Пътят на заявката в MVC**](../../interaktivni/razdel-3/mvc-marshrutizator.html){: target="_blank" } – мисии за маршрута по подразбиране, двата вида 404, липсващ изглед, грешен тип модел и собствен маршрут; преди всяка проверка предвиждате резултата.
+- [**Пътят на данните**](../../interaktivni/razdel-3/patyat-na-dannite.html){: target="_blank" } – мисии за четенето ред по ред, параметрите, празния резултат, грешна база, грешна колона, липсващ параметър, четене без `Read()` и запис, който остава след рестартиране.
 
 [Към началото на учебната практика](../index.md)

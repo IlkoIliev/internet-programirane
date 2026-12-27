@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пътят на данните</title>
+<style>
+:root{--ink:#082d46;--nav:#174967;--soft:#46738d;--line:#cfe2ee;--bg:#eef6fb;--accent:#ffb62e;--ok:#1b7a3d;--okbg:#e8f6ec;--bad:#b3261e;--badbg:#fdecea;--warnbg:#fff7e0;--mono:Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header.top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header.top h1{margin:0;font-size:21px}
+header.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+.hright{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.msel{font-size:14px;display:flex;align-items:center;gap:6px}
+.msel select{font:inherit;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:#fff;color:var(--ink);max-width:min(80vw,360px)}
+.progress{font-size:14px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:14px}
+.fsb{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.fsb:hover{background:rgba(255,255,255,.12)}
+html:fullscreen body{overflow:auto}
+main.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px}
+@media (max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr);gap:0}main.wrap>div{display:contents}
+ #cTask{order:1}#cBrowser{order:2}#cStages{order:3}#cResp{order:4}#cCode{order:5}}
+@media (max-width:560px){.bar .url span{display:none}.bar .url input{padding-left:10px}}
+.card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+h2{margin:0 0 8px;font-size:18px;color:var(--nav)}
+h3{margin:10px 0 4px;font-size:15px;color:var(--soft)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.task p{margin:6px 0}
+.task ul{margin:6px 0;padding-left:20px}
+code{font:13.5px var(--mono);background:#eef4f8;padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+.predict{background:#f7fbfd;border:1px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.predict .choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.predict .choices button{text-align:left;border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px}
+.predict .choices button[aria-pressed="true"].right{border-color:var(--ok);background:var(--okbg)}
+.predict .choices button[aria-pressed="true"].wrong{border-color:var(--bad);background:var(--badbg)}
+.predict .choices button:disabled{cursor:default;opacity:.85}
+.fb{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14.5px}
+.fb:empty{display:none}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.bad{background:var(--badbg);border-left:5px solid var(--bad)}
+.fb.info{background:#eef4f8;border-left:5px solid var(--soft)}
+details.hint{margin-top:8px;font-size:14px}
+details.hint summary{cursor:pointer;color:var(--nav);font-weight:600}
+.note{background:#fff8e9;border-left:6px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+.final{background:var(--okbg);border:2px solid var(--ok)}
+.final[hidden]{display:none}
+.small{font-size:13px;color:var(--soft)}
+/* адресна лента */
+.addr{position:relative}
+.bar{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.bar .meth{font:600 14px var(--mono);background:#e7eef3;border-radius:7px;padding:7px 10px;display:flex;align-items:center}
+.bar .url{flex:1 1 260px;display:flex;align-items:center;border:1px solid #8aa9bb;border-radius:7px;background:#fbfdfe;overflow:hidden;min-width:0}
+.bar .url span{font:14px var(--mono);color:var(--soft);padding-left:10px;white-space:nowrap}
+.bar .url input{flex:1;min-width:0;border:0;background:transparent;font:15px var(--mono);color:var(--ink);padding:7px 8px 7px 0}
+.bar .url input:focus{outline:none}
+.bar .url:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.btn{border:0;border-radius:7px;padding:7px 14px;background:var(--nav);color:#fff}
+.btn.sec{background:#e7eef3;color:var(--ink)}
+.btn.go{background:var(--ok)}
+.btn:disabled{opacity:.5;cursor:default}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{font:12.5px var(--mono);border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:14px;padding:2px 10px}
+.lock{position:absolute;inset:-4px;background:rgba(255,255,255,.93);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:600;color:var(--nav);z-index:2}
+.lock[hidden]{display:none}
+.stepbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px;align-items:center}
+/* етапи */
+ol.stages{list-style:none;margin:8px 0 0;padding:0;counter-reset:st}
+ol.stages li{counter-increment:st;position:relative;border:2px solid var(--line);border-radius:10px;padding:8px 12px 8px 50px;margin-bottom:8px;background:#fafcfd;transition:background .2s,border-color .2s}
+ol.stages li::before{content:counter(st);position:absolute;left:12px;top:9px;width:26px;height:26px;border-radius:50%;background:#dbe7ef;color:var(--soft);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+ol.stages li .t{font-weight:700;font-size:14.5px}
+ol.stages li .who{font-size:12px;color:var(--soft);margin-left:6px;font-weight:400}
+ol.stages li .d{font-size:14px;margin-top:3px;min-height:1.2em}
+ol.stages li .d:empty::before{content:"…";color:#9bb0bd}
+ol.stages li.now{border-color:var(--accent);background:#fffaf0}
+ol.stages li.now::before{background:var(--accent);color:var(--ink)}
+ol.stages li.done::before{background:var(--nav);color:#fff}
+ol.stages li.stop{border-color:var(--bad);background:var(--badbg)}
+ol.stages li.stop::before{content:"✕";background:var(--bad);color:#fff}
+ol.stages li.skip{opacity:.5}
+ol.stages li.skip .d::before{content:"не се изпълнява";color:#7b8f9c;font-style:italic}
+.vals{display:inline-flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px}
+.vals span{font:13px var(--mono);background:#e6f0f6;border:1px solid #c5d9e5;border-radius:5px;padding:0 6px}
+.vals span b{color:var(--nav)}
+/* код */
+pre.code{margin:6px 0 0;font:12.8px/1.5 var(--mono);background:#f4f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+pre.code .c{color:#5f7f6a}
+pre.code .k{color:#0b4f9c}
+pre.code .hl{background:#fff1c7;display:inline-block;border-radius:3px}
+pre.code select,pre.code input{font:12.8px var(--mono);border:1px solid #c59a2a;border-radius:4px;background:#fffdf3;color:var(--ink);padding:1px 4px;max-width:100%}
+pre.code input{width:15ch}
+ul.files{list-style:none;margin:6px 0 0;padding:0;font:13px/1.6 var(--mono)}
+ul.files li{padding-left:16px}
+ul.files li.dir{padding-left:0;font-weight:700;color:var(--nav)}
+ul.files .miss{color:var(--bad);text-decoration:line-through}
+ul.files button{font:12px Arial,sans-serif;margin-left:8px;border:1px solid var(--ok);background:var(--okbg);color:var(--ok);border-radius:5px;padding:0 6px}
+/* отговор */
+.resp{border:2px solid var(--nav);border-radius:8px;overflow:hidden;background:#fff}
+.resp .rh{background:#e7eef3;font:13px var(--mono);padding:5px 10px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.resp .rh b.ok{color:var(--ok)}.resp .rh b.bad{color:var(--bad)}
+.resp .rb{padding:10px 14px;min-height:120px;font-size:14px;overflow-x:auto}
+.resp .rb:empty::before{content:"Тук ще се появи отговорът на сървъра.";color:#7b8f9c}
+.mini .nav{display:flex;gap:14px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:8px;font-size:13px;flex-wrap:wrap}
+.mini .nav b{font-weight:600}
+.mini .nav span{color:#0d6efd}
+.mini h4{margin:4px 0 8px;font-size:22px;font-weight:500}
+.mini table{border-collapse:collapse;width:100%;font-size:13.5px}
+.mini th,.mini td{border-bottom:1px solid #dee2e6;padding:4px 6px;text-align:left}
+.mini a{color:#0d6efd}
+.mini .red{color:#dc3545}
+.mini dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:0}
+.mini dt{font-weight:700}.mini dd{margin:0}
+.mini .pbtn{display:inline-block;background:#0d6efd;color:#fff;border-radius:5px;padding:2px 10px;font-size:13px}
+.mini .fld{display:block;margin:3px 0 6px}
+.mini .fld i{display:block;border:1px solid #ced4da;border-radius:5px;height:24px;width:min(260px,100%)}
+.exc h4{margin:0 0 6px;font:600 17px Arial,sans-serif;color:#44525e}
+.exc .msg{font:14px var(--mono);color:#6b4c00;background:var(--warnbg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.exc .loc{font:13px var(--mono);margin-top:6px;color:var(--soft)}
+.e404{font:15px var(--mono);color:#5f6b75;padding:20px 0;text-align:center}
+.e404 b{display:block;font-size:20px;color:var(--bad)}
+.lbl{font-size:12px;color:var(--soft);margin-top:6px}
+
+pre.code .ln{display:inline-block;min-width:100%;border-radius:3px}
+pre.code .ln.cur{background:#ffe6a6;box-shadow:inset 4px 0 0 var(--accent)}
+.dbwrap{overflow-x:auto}
+pre.code{white-space:pre-wrap;word-break:break-word}
+table.db{border-collapse:collapse;width:100%;font:12.5px var(--mono)}
+table.db th,table.db td{border:1px solid var(--line);padding:3px 6px;text-align:left;white-space:nowrap}
+table.db th{background:#e7eef3}
+table.db tr.cur td{background:#ffe6a6}
+ol.stages li .d .msg{margin-top:6px;font:13px var(--mono);color:#6b4c00;background:var(--warnbg);border-radius:6px;padding:6px 8px;white-space:pre-wrap;word-break:break-word}
+.objs{margin-top:6px}
+.objs .obj{display:inline-block;font:12.5px var(--mono);background:#e6f0f6;border:1px solid #c5d9e5;border-radius:5px;padding:1px 6px;margin:2px 4px 2px 0}
+.bar .url.sel{flex:0 1 auto;padding:0 6px}
+.bar .url.sel select{border:0;background:transparent;font:15px var(--mono);color:var(--ink);padding:6px 2px;max-width:100%}
+.bar .url[hidden],.formbox[hidden]{display:none}
+#idbox{flex:0 1 160px}
+.formbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 10px;margin-top:8px;font-size:13.5px}
+.formbox label{display:flex;flex-direction:column;gap:2px}
+.formbox input,.formbox select{font:14px Arial,sans-serif;border:1px solid #8aa9bb;border-radius:6px;padding:4px 6px;min-width:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mini .okmsg{background:#d1e7dd;color:#0f5132;border-radius:5px;padding:4px 8px;font-size:13px}
+ol.stages{counter-reset:st}
+@media (max-width:900px){#cDb{order:6}#final{order:7}}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Пътят на данните</h1>
+    <p>Проследи как ред от таблицата Klubove стига до страницата – и къде спира, когато нещо не е наред.</p>
+  </div>
+  <div class="hright">
+    <label class="msel">Мисия:
+      <select id="mission" aria-label="Избор на мисия"></select>
+    </label>
+    <span class="progress" id="progress">0/8 изпълнени</span>
+    <button type="button" class="fsb" id="fs" aria-label="Цял екран">⛶ Цял екран</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div>
+    <section class="card task" id="cTask" aria-labelledby="mt">
+      <h2 id="mt">Мисия</h2>
+      <div id="mtext"></div>
+      <div class="predict" id="predict">
+        <strong>Предскажи:</strong> <span id="pq"></span>
+        <div class="choices" id="pchoices"></div>
+        <div class="fb" id="pfb" aria-live="polite"></div>
+      </div>
+      <details class="hint" id="hintbox"><summary>Подсказка</summary><div id="hint"></div></details>
+      <div class="fb" id="mfb" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="cCode" aria-labelledby="ct">
+      <h2 id="ct">Кодът</h2>
+      <p class="small">Опростен вид на „Училищни клубове“ от Урок 2. Редът, който се изпълнява, е оцветен. Жълтите полета се променят в някои мисии.</p>
+      <h3>appsettings.json</h3>
+      <pre class="code" id="cfgCode"></pre>
+      <h3 id="methodTitle">Data/KluboveRepository.cs</h3>
+      <pre class="code" id="repoCode"></pre>
+    </section>
+
+    <section class="card" id="cDb" aria-labelledby="dt">
+      <h2 id="dt">База данни – таблица Klubove</h2>
+      <div class="dbwrap"><table class="db" id="dbTable"></table></div>
+      <p class="small" id="dbnote"></p>
+    </section>
+
+    <section class="card final" id="final" hidden>
+      <h2>Всички мисии са изпълнени!</h2>
+      <p>Изпълнени мисии: <strong id="fdone">0/8</strong> · Верни прогнози от първия опит: <strong id="fpred">0/8</strong></p>
+      <p id="fadv"></p>
+      <p>Вече можеш да проследиш данните от таблицата до страницата: низ за връзка → подготовка на SQL командата → параметри (ако са нужни) → <code>Open()</code> → <code>ExecuteReader()</code> → <code>Read()</code> → обекти <code>Klub</code> → изглед, и да познаеш по съобщението на коя стъпка е грешката.</p>
+      <button type="button" class="btn sec" id="reset">Започни отначало</button>
+    </section>
+  </div>
+
+  <div>
+    <section class="card" id="cBrowser" aria-labelledby="bt">
+      <h2 id="bt">Заявка</h2>
+      <div class="addr">
+        <form class="bar" id="form" autocomplete="off">
+          <label class="url sel"><span class="vh">Заявка</span>
+            <select id="req" aria-label="Вид заявка">
+              <option value="list">GET /Klubove</option>
+              <option value="details">GET /Klubove/Details/…</option>
+              <option value="create">POST /Klubove/Create</option>
+            </select>
+          </label>
+          <label class="url" id="idbox"><span>id =</span><input id="rid" value="3" aria-label="Номер на клуба" spellcheck="false" inputmode="numeric"></label>
+          <button type="submit" class="btn go" id="send">Изпрати</button>
+        </form>
+        <div class="formbox" id="formbox">
+          <label>Име <input id="fIme" value="Фотография" maxlength="80"></label>
+          <label>Категория <select id="fKat"><option value="">– избери –</option><option>Наука</option><option>Технологии</option><option selected>Изкуство</option><option>Спорт</option></select></label>
+          <label>Ръководител <input id="fRak" value="г-н Димов" maxlength="80"></label>
+          <label>Ден <input id="fDen" value="вторник" maxlength="40"></label>
+          <label>Места <input id="fMesta" value="15" inputmode="numeric" maxlength="6"></label>
+        </div>
+        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в картата „Мисия“.</div>
+      </div>
+      <div class="stepbar">
+        <button type="button" class="btn" id="next" disabled>Следваща стъпка ▶</button>
+        <button type="button" class="btn sec" id="all" disabled>Покажи всички</button>
+        <button type="button" class="btn sec" id="restart" title="Спира и стартира приложението наново">⟳ Рестартирай приложението</button>
+        <span class="small" id="stepinfo"></span>
+      </div>
+    </section>
+
+    <section class="card" id="cStages" aria-labelledby="st">
+      <h2 id="st">Стъпките</h2>
+      <ol class="stages" id="stages"></ol>
+      <div class="objs" id="objs" hidden><h3>List&lt;Klub&gt; в паметта на приложението</h3><div id="objlist"></div></div>
+    </section>
+
+    <section class="card" id="cResp" aria-labelledby="rt">
+      <h2 id="rt">Отговор</h2>
+      <div class="resp"><div class="rh" id="rh"><span>—</span></div><div class="rb" id="rb"></div></div>
+      <p class="lbl">Опростена рисунка на страницата. Съобщенията за грешки са взети дословно от реално стартирано приложение на .NET 10 с MS SQL Server.</p>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+var KEY="ipr-patyat-na-dannite-v1";
+var SEED=[
+ {Id:1,Ime:"Астрономия",Kategoria:"Наука",Rakovoditel:"г-жа Петрова",Den:"четвъртък",Mesta:16,Zapisani:11},
+ {Id:2,Ime:"Роботика",Kategoria:"Технологии",Rakovoditel:"г-н Стоянов",Den:"понеделник",Mesta:12,Zapisani:12},
+ {Id:3,Ime:"Театър",Kategoria:"Изкуство",Rakovoditel:"г-жа Николова",Den:"петък",Mesta:25,Zapisani:17},
+ {Id:4,Ime:"Шахмат",Kategoria:"Спорт",Rakovoditel:"г-жа Василева",Den:"сряда",Mesta:14,Zapisani:6}
+];
+var KOLONI=["Id","Ime","Kategoria","Rakovoditel","Den","Mesta","Zapisani"];
+var DB_OK="UchilishtniKlubove",DB_BAD="UchilishtniKlubov";
+var MSG={
+ db:'SqlException: Cannot open database "'+DB_BAD+'" requested by the login. The login failed.',
+ col:"SqlException: Invalid column name 'Name'.",
+ par:'SqlException: Must declare the scalar variable "@id".',
+ read:"InvalidOperationException: Invalid attempt to read when no data is present."
+};
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function kopie(a){return a.map(function(r){var o={};for(var k in r)o[k]=r[k];return o;});}
+
+/* ---------- мисии ---------- */
+var MISSIONS=[
+ {t:"1. Всички клубове",
+  text:"<p>Адресът <code>/Klubove</code> вика <code>repository.VsichkiKlubove()</code>. Методът отваря връзка, изпраща <code>SELECT</code> и чете резултата <strong>ред по ред</strong>.</p><p><strong>Задача:</strong> изпрати <code>GET /Klubove</code> и проследи всички стъпки. Гледай как всеки ред от таблицата става обект <code>Klub</code>.</p>",
+  q:"В таблицата има 4 реда. Колко пъти ще бъде извикан <code>reader.Read()</code> и какво ще върне?",
+  ch:[["4 пъти true, после още веднъж false",1],["4 пъти true – после цикълът спира сам",0],["Веднъж – Read() прочита всички редове наведнъж",0]],
+  why:"Read() преминава на следващия ред. След последния ред още едно извикване връща false и цикълът while спира.",
+  hint:"Избери <code>GET /Klubove</code> и натискай „Следваща стъпка“.",
+  req:"list",
+  check:function(r){return r.kind==="list"&&r.code===200&&r.count===4&&r.reads===5;},
+  ok:"Пет извиквания на <code>Read()</code>: четири дават ред, петото казва „край“. Всеки ред стана обект <code>Klub</code> в списъка, а списъкът – таблица в изгледа."},
+ {t:"2. Един клуб с параметър",
+  text:"<p>Адресът <code>/Klubove/Details/3</code> вика <code>repository.NamiPoId(3)</code>. Заявката съдържа <code>@id</code> – място за стойност.</p><p><strong>Задача:</strong> отвори клуба „Театър“ и виж в стъпка „Заявка“ какво точно получава сървърът.</p>",
+  q:"Какво получава сървърът при <code>/Klubove/Details/3</code>?",
+  ch:[["Текста „… WHERE Id = @id“ и отделно стойността 3",1],["Текста „… WHERE Id = 3“ – числото е слепено в заявката",0],["Целия ред на клуба, изпратен от приложението",0]],
+  why:"Параметърът пази текста на заявката и стойността разделени. Сървърът ги получава поотделно и никога не ги смесва.",
+  hint:"Избери <code>GET /Klubove/Details/…</code> и напиши <code>3</code>.",
+  req:"details",
+  check:function(r){return r.kind==="details"&&r.id===3&&r.code===200;},
+  ok:"Текстът на заявката е един и същ за всеки клуб – сменя се само стойността на <code>@id</code>."},
+ {t:"3. Няма такъв клуб",
+  text:"<p>Какво става, когато поискаме клуб, който го няма в таблицата?</p><p><strong>Задача:</strong> поискай клуб с номер, който не съществува.</p>",
+  q:"Какво ще стане при <code>/Klubove/Details/99</code>?",
+  ch:[["Read() връща false, методът връща null и контролерът дава 404",1],["SqlException – сървърът съобщава, че няма такъв ред",0],["Страница с код 200 и празни полета",0]],
+  why:"За сървъра празен резултат не е грешка – заявката е вярна, просто няма редове. Решението „няма такъв клуб“ взема нашият код.",
+  hint:"Опитай <code>99</code>. Опитай и <code>abc</code> – какво става с <code>id</code>?",
+  req:"details",
+  check:function(r){return r.kind==="details"&&r.code===404&&r.reachedDb;},
+  ok:"Заявката мина успешно, но върна 0 реда. <code>if (reader.Read())</code> беше <code>false</code>, методът върна <code>null</code>, а контролерът – <code>NotFound()</code>."},
+ {t:"4. Грешна база данни",
+  text:"<p>Някой е променил низа за връзка в <code>appsettings.json</code> (жълтото поле).</p><p><strong>Задача:</strong> изпрати <code>GET /Klubove</code>, прочети грешката и я поправи в жълтото поле.</p>",
+  q:"На коя стъпка ще спре заявката?",
+  ch:[["При connection.Open() – тогава се използва низът за връзка",1],["При ExecuteReader() – тогава заявката стига до таблицата",0],["При new SqlConnection(…) – тогава се чете низът",0]],
+  why:"new SqlConnection само създава обект. Сървърът проверява името на базата чак при Open(), когато приложението се опита да влезе.",
+  hint:"Сравни името на базата в низа с името в SQL скрипта: <code>UchilishtniKlubove</code>.",
+  req:"list",
+  setup:function(s){s.dbName=DB_BAD;},
+  check:function(r,s){return s.saw500&&s.dbName===DB_OK&&r.kind==="list"&&r.code===200;},
+  ok:"<code>Cannot open database</code> идва от <code>Open()</code>. Решението беше в <code>appsettings.json</code>, не в C# кода."},
+ {t:"5. Грешна колона",
+  text:"<p>В заявката на <code>VsichkiKlubove</code> е написано <code>Name</code> вместо името на колоната.</p><p><strong>Задача:</strong> изпрати <code>GET /Klubove</code>, прочети грешката и поправи заявката.</p>",
+  q:"Какво ще съобщи сървърът?",
+  ch:[["SqlException: Invalid column name 'Name'.",1],["Нищо – колоната „Име“ просто ще е празна",0],["Грешка при компилиране – проектът няма да тръгне",0]],
+  why:"Компилаторът не проверява текста в кавичките. Заявката стига до сървъра, а той отказва колона, каквато в таблицата няма.",
+  hint:"Колоните са в картата „База данни“.",
+  req:"list",
+  setup:function(s){s.col="Name";},
+  check:function(r,s){return s.saw500&&s.col==="Ime"&&r.kind==="list"&&r.code===200;},
+  ok:"Връзката се отвори, грешката дойде при <code>ExecuteReader()</code>. SQL текстът се проверява чак от сървъра."},
+ {t:"6. Липсващ параметър",
+  text:"<p>В <code>NamiPoId</code> някой е изтрил реда, който подава стойността на <code>@id</code>.</p><p><strong>Задача:</strong> отвори клуб, прочети грешката и върни реда.</p>",
+  q:"Заявката съдържа <code>@id</code>, но стойност не е подадена. Какво ще стане?",
+  ch:[['SqlException: Must declare the scalar variable "@id".',1],["Сървърът ще използва id = 0 и ще върне 404",0],["Ще се покажат всички клубове",0]],
+  why:"За сървъра @id е променлива, за която никой не е казал какво съдържа. Той отказва заявката.",
+  hint:"Избери в жълтото поле реда с <code>Parameters.AddWithValue</code>.",
+  req:"details",
+  setup:function(s){s.param=false;},
+  check:function(r,s){return s.saw500&&s.param&&r.kind==="details"&&r.code===200;},
+  ok:"Всеки <code>@име</code> в текста на заявката трябва да има стойност в <code>command.Parameters</code>."},
+ {t:"7. Четене без Read()",
+  text:"<p>В <code>NamiPoId</code> някой е махнал <code>if (reader.Read())</code> и чете колоните направо.</p><p><strong>Задача:</strong> отвори клуб, прочети грешката и я поправи.</p>",
+  q:"Какво ще стане при <code>/Klubove/Details/2</code>, ако колоните се четат без <code>reader.Read()</code>?",
+  ch:[["InvalidOperationException от C# кода – читателят още е преди първия ред",1],["SqlException – проблем в SQL заявката",0],["Ще се прочете първият ред – Read() не е задължително",0]],
+  why:"Заявката е успешна – сървърът е върнал реда. Но читателят стои преди първия ред, докато не извикаш Read(). Грешката е в реда на стъпките в нашия код.",
+  hint:"Избери в жълтото поле варианта с <code>if (reader.Read())</code>.",
+  req:"details",
+  setup:function(s){s.read=false;},
+  check:function(r,s){return s.saw500&&s.read&&r.kind==="details"&&r.code===200;},
+  ok:"<code>SqlException</code> показва проблем с връзката, входа, SQL заявката или правилата на базата, а <code>InvalidOperationException</code> – грешен ред на стъпките в C# кода. Тук сървърът беше изпратил реда, но кодът не го беше „отворил“ с <code>Read()</code>."},
+ {t:"8. Нов клуб остава",
+  text:"<p>В Урок 1 новите клубове изчезваха при рестартиране. Сега <code>Dobavi</code> изпраща <code>INSERT</code> към базата.</p><p><strong>Задача:</strong> добави клуб с <code>POST /Klubove/Create</code>, после натисни „⟳ Рестартирай приложението“ и отвори <code>GET /Klubove</code>.</p>",
+  q:"Какъв номер (<code>Id</code>) ще получи новият клуб?",
+  ch:[["5 – следващият номер, който дава сървърът (IDENTITY)",1],["0 – във формуляра няма поле Id",0],["Номерът, който е избрал потребителят",0]],
+  why:"INSERT не посочва Id. Сървърът дава следващия номер, а SCOPE_IDENTITY() го връща на приложението чрез ExecuteScalar().",
+  hint:"Първо <code>POST /Klubove/Create</code>, после бутона „⟳ Рестартирай приложението“, после <code>GET /Klubove</code>.",
+  req:"create",
+  check:function(r,s){return s.created!==null&&s.restartedAfterCreate&&r.kind==="list"&&r.code===200&&s.db.some(function(k){return k.Id===s.created;});},
+  ok:"Клубът е в таблицата, затова оцеля след рестартирането. В Урок 1 списъкът щеше да е пак с четири клуба."}
+];
+
+/* ---------- състояние ---------- */
+var store={done:[],cur:0,pred:{}};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.done)){store=o;if(!store.pred)store.pred={};}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+var S=null,run=null;
+
+function novoS(){return {db:kopie(SEED),nextId:5,dbName:DB_OK,col:"Ime",param:true,read:true,saw500:false,created:null,restartedAfterCreate:false,predicted:false,hl:null,hlRow:null};}
+
+/* ---------- код ---------- */
+function cfgHtml(){
+  var db=MISSIONS[store.cur].setup&&store.cur===3?'<span class="hl"><select id="selDb" aria-label="Име на базата в низа за връзка"><option'+(S.dbName===DB_BAD?" selected":"")+'>'+DB_BAD+'</option><option'+(S.dbName===DB_OK?" selected":"")+'>'+DB_OK+'</option></select></span>':S.dbName;
+  return '"ConnectionStrings": {\n  "UchilishtniKlubove": "Server=(localdb)\\\\MSSQLLocalDB;Database='+db+';Trusted_Connection=True;TrustServerCertificate=True"\n}';
+}
+function L(id,txt){return {id:id,txt:txt};}
+function metod(kind){
+  var m=store.cur;
+  if(kind==="details"){
+    var par=(m===5)?'<span class="hl"><select id="selPar" aria-label="Ред с параметъра"><option value="0"'+(!S.param?" selected":"")+'>// (редът липсва)</option><option value="1"'+(S.param?" selected":"")+'>command.Parameters.AddWithValue("@id", id);</option></select></span>':'command.Parameters.AddWithValue("@id", id);';
+    var rd=(m===6)?'<span class="hl"><select id="selRead" aria-label="Четене на реда"><option value="0"'+(!S.read?" selected":"")+'>return ProchetiKlub(reader);   // без Read()</option><option value="1"'+(S.read?" selected":"")+'>if (reader.Read()) return ProchetiKlub(reader);</option></select></span>':(S.read?'if (reader.Read()) return ProchetiKlub(reader);':'return ProchetiKlub(reader);   // без Read()');
+    return {title:"Data/KluboveRepository.cs – NamiPoId",lines:[
+      L("sig","public Klub? NamiPoId(int id)\n{"),
+      L("conn","    using SqlConnection connection = new SqlConnection(connectionString);"),
+      L("sql",'    using SqlCommand command = new SqlCommand(\n        "SELECT Id, Ime, Kategoria, Rakovoditel, Den, Mesta, Zapisani FROM Klubove WHERE Id = @id", connection);'),
+      L("param","    "+par),
+      L("open","    connection.Open();"),
+      L("exec","    using SqlDataReader reader = command.ExecuteReader();"),
+      L("read","    "+rd),
+      L("null","    return null;\n}")]};
+  }
+  if(kind==="create"){
+    return {title:"Data/KluboveRepository.cs – Dobavi",lines:[
+      L("sig","public void Dobavi(Klub klub)\n{"),
+      L("conn","    using SqlConnection connection = new SqlConnection(connectionString);"),
+      L("sql",'    using SqlCommand command = new SqlCommand(\n        "INSERT INTO Klubove (Ime, Kategoria, Rakovoditel, Den, Mesta, Zapisani) " +\n        "VALUES (@ime, @kategoria, @rakovoditel, @den, @mesta, 0); " +\n        "SELECT CAST(SCOPE_IDENTITY() AS INT);", connection);'),
+      L("param",'    command.Parameters.AddWithValue("@ime", klub.Ime);\n    … (@kategoria, @rakovoditel, @den, @mesta)'),
+      L("open","    connection.Open();"),
+      L("exec","    klub.Id = (int)command.ExecuteScalar()!;"),
+      L("end","}")]};
+  }
+  var col=(m===4)?'<span class="hl"><select id="selCol" aria-label="Име на колоната"><option'+(S.col==="Name"?" selected":"")+'>Name</option><option'+(S.col==="Ime"?" selected":"")+'>Ime</option></select></span>':S.col;
+  return {title:"Data/KluboveRepository.cs – VsichkiKlubove",lines:[
+    L("sig","public List&lt;Klub&gt; VsichkiKlubove()\n{\n    List&lt;Klub&gt; klubove = new List&lt;Klub&gt;();"),
+    L("conn","    using SqlConnection connection = new SqlConnection(connectionString);"),
+    L("sql",'    using SqlCommand command = new SqlCommand(\n        "SELECT Id, '+col+', Kategoria, Rakovoditel, Den, Mesta, Zapisani FROM Klubove ORDER BY Id", connection);'),
+    L("open","    connection.Open();"),
+    L("exec","    using SqlDataReader reader = command.ExecuteReader();"),
+    L("read","    while (reader.Read())"),
+    L("add","        klubove.Add(ProchetiKlub(reader));"),
+    L("ret","    return klubove;\n}")]};
+}
+function renderCode(kind){
+  $("cfgCode").innerHTML=cfgHtml();
+  var m=metod(kind||selKind());
+  $("methodTitle").textContent=m.title;
+  $("repoCode").innerHTML=m.lines.map(function(l){return '<span class="ln'+(S.hl===l.id?" cur":"")+'" data-l="'+l.id+'">'+l.txt+'</span>';}).join("\n");
+  var a=$("selDb");if(a)a.addEventListener("change",function(){S.dbName=a.value;});
+  var b=$("selCol");if(b)b.addEventListener("change",function(){S.col=b.value;});
+  var c=$("selPar");if(c)c.addEventListener("change",function(){S.param=c.value==="1";});
+  var d=$("selRead");if(d)d.addEventListener("change",function(){S.read=d.value==="1";});
+  if(run)["selDb","selCol","selPar","selRead"].forEach(function(id){var e=$(id);if(e)e.disabled=true;});
+}
+function renderDb(){
+  var h="<thead><tr>"+KOLONI.map(function(k){return "<th>"+k+"</th>";}).join("")+"</tr></thead><tbody>";
+  S.db.forEach(function(r){h+='<tr'+(S.hlRow===r.Id?' class="cur"':"")+'>'+KOLONI.map(function(k){return "<td>"+esc(r[k])+"</td>";}).join("")+"</tr>";});
+  $("dbTable").innerHTML=h+"</tbody>";
+  $("dbnote").innerHTML="Сървър <code>(localdb)\\MSSQLLocalDB</code>, база <code>"+DB_OK+"</code>, "+S.db.length+" реда.";
+}
+function selKind(){return $("req").value;}
+
+/* ---------- симулация ---------- */
+function intId(raw){
+  raw=String(raw).trim();
+  if(/^[+-]?\d+$/.test(raw)&&Number(raw)>=-2147483648&&Number(raw)<=2147483647)return {id:parseInt(raw,10),note:""};
+  return {id:0,note:"„"+esc(raw)+"“ не е валидно число за <code>int</code> → <code>id = 0</code>"};
+}
+function connStep(st){
+  st.push({t:"Низ за връзка",who:"appsettings.json",line:"conn",d:"<code>GetConnectionString(\"UchilishtniKlubove\")</code> → <code>…Database="+esc(S.dbName)+";…</code>. <code>new SqlConnection(…)</code> само създава обекта – още не е свързан."});
+}
+function openStep(st){
+  if(S.dbName!==DB_OK){st.push({t:"connection.Open()",who:"MS SQL Server",line:"open",stop:true,d:"Сървърът не намира база <code>"+esc(S.dbName)+"</code>.<div class=\"msg\">"+esc(MSG.db)+"</div>"});return false;}
+  st.push({t:"connection.Open()",who:"MS SQL Server",line:"open",d:"Връзката е отворена. Сървърът прие потребителя и базата <code>"+DB_OK+"</code>. Чак сега заявката може да бъде изпратена."});
+  return true;
+}
+function simulate(kind){
+  var R={kind:kind,steps:[],code:0,count:0,id:null,reachedDb:false,objs:[]};var st=R.steps;
+  if(kind==="list"){
+    st.push({t:"Контролер",who:"ASP.NET Core",line:"sig",d:"<code>GET /Klubove</code> → <code>KluboveController.Index()</code> → <code>repository.VsichkiKlubove()</code>"});
+    connStep(st);
+    st.push({t:"Заявка (подготвена)",who:"SqlCommand",line:"sql",d:"<code>SELECT Id, "+esc(S.col)+", Kategoria, Rakovoditel, Den, Mesta, Zapisani FROM Klubove ORDER BY Id</code><br>Параметри: няма. Командата още <strong>не е изпратена</strong>."});
+    if(!openStep(st))return fin(R,500,MSG.db);
+    R.reachedDb=true;
+    if(S.col!=="Ime"){st.push({t:"ExecuteReader()",who:"MS SQL Server",line:"exec",stop:true,d:"В таблицата <code>Klubove</code> няма колона <code>"+esc(S.col)+"</code>.<div class=\"msg\">"+esc(MSG.col)+"</div>"});return fin(R,500,MSG.col);}
+    st.push({t:"ExecuteReader()",who:"MS SQL Server",line:"exec",d:"Сървърът изпълни заявката: "+S.db.length+" реда × 7 колони. Читателят стои <strong>преди</strong> първия ред."});
+    R.reads=S.db.length+1;
+    S.db.forEach(function(r,i){
+      st.push({t:"reader.Read() → true",who:"ред "+(i+1),line:"add",row:r.Id,obj:r,d:"Текущ ред: <code>"+r.Id+" | "+esc(r.Ime)+" | …</code> → <code>ProchetiKlub(reader)</code> → <code>Klub { Id = "+r.Id+", Ime = \""+esc(r.Ime)+"\", … }</code> → <code>klubove.Add(…)</code>"});
+    });
+    st.push({t:"reader.Read() → false",who:"край",line:"read",d:"Редовете свършиха – цикълът <code>while</code> спира."});
+    st.push({t:"return klubove",who:"using",line:"ret",d:"<code>using</code> затваря читателя, заявката и връзката. Методът връща <code>List&lt;Klub&gt;</code> с "+S.db.length+" елемента."});
+    st.push({t:"Изглед",who:"Razor",d:"<code>View(klubove)</code> → <code>Views/Klubove/Index.cshtml</code> → HTML таблица."});
+    R.count=S.db.length;return fin(R,200);
+  }
+  if(kind==="details"){
+    var p=intId($("rid").value);R.id=p.id;
+    st.push({t:"Контролер",who:"ASP.NET Core",line:"sig",d:"<code>GET /Klubove/Details/"+esc(String($("rid").value).trim())+"</code> → <code>Details(id: "+p.id+")</code>"+(p.note?" <span class=\"small\">("+p.note+")</span>":"")+" → <code>repository.NamiPoId("+p.id+")</code>"});
+    connStep(st);
+    st.push({t:"Заявка (подготвена)",who:"SqlCommand",line:"sql",d:"Текст: <code>SELECT … FROM Klubove WHERE Id = @id</code>. Командата още <strong>не е изпратена</strong>."});
+    st.push({t:"Параметри",who:"SqlCommand",line:"param",d:S.param?"<code>@id = "+p.id+"</code> (<code>int</code>) – стойността е отделно от текста на заявката.":"Ред за параметъра <strong>няма</strong> – <code>command.Parameters</code> е празно."});
+    if(!openStep(st))return fin(R,500,MSG.db);
+    R.reachedDb=true;
+    if(!S.param){st.push({t:"ExecuteReader()",who:"MS SQL Server",line:"exec",stop:true,d:"Текстът съдържа <code>@id</code>, но стойност за него не е изпратена.<div class=\"msg\">"+esc(MSG.par)+"</div>"});return fin(R,500,MSG.par);}
+    var red=null;S.db.forEach(function(r){if(r.Id===p.id)red=r;});
+    st.push({t:"ExecuteReader()",who:"MS SQL Server",line:"exec",d:"Сървърът изпълни заявката: "+(red?"1 ред":"<strong>0 реда</strong> – това не е грешка, просто няма клуб с <code>Id = "+p.id+"</code>")+". Читателят стои преди първия ред."});
+    if(!S.read){st.push({t:"ProchetiKlub(reader)",who:"C# код",line:"read",stop:true,d:"Колоните се четат, без да е извикан <code>Read()</code>.<div class=\"msg\">"+esc(MSG.read)+"</div>"});return fin(R,500,MSG.read);}
+    if(!red){st.push({t:"reader.Read() → false",who:"няма ред",line:"null",d:"<code>return null;</code> → контролерът: <code>if (klub == null) return NotFound();</code>"});return fin(R,404);}
+    st.push({t:"reader.Read() → true",who:"ред 1",line:"read",row:red.Id,obj:red,d:"<code>ProchetiKlub(reader)</code> → <code>Klub { Id = "+red.Id+", Ime = \""+esc(red.Ime)+"\", … }</code>"});
+    st.push({t:"Изглед",who:"Razor",d:"<code>View(klub)</code> → <code>Views/Klubove/Details.cshtml</code>"});
+    R.klub=red;return fin(R,200);
+  }
+  // create
+  // Както в ASP.NET Core: текстът не се подрязва; празно = само интервали; дължината се мери с интервалите
+  var f={Ime:$("fIme").value,Kategoria:$("fKat").value,Rakovoditel:$("fRak").value,Den:$("fDen").value,Mesta:$("fMesta").value};
+  function prazno(x){return x.trim()==="";}
+  var gr=[];
+  if(prazno(f.Ime))gr.push("Въведи име на клуба.");else if(f.Ime.length>40)gr.push("Името може да е до 40 знака.");
+  if(!f.Kategoria)gr.push("Избери категория.");else if(["Наука","Технологии","Изкуство","Спорт"].indexOf(f.Kategoria)<0)gr.push("Избери категория от списъка.");
+  if(prazno(f.Rakovoditel))gr.push("Въведи ръководител.");else if(f.Rakovoditel.length>60)gr.push("Ръководителят може да е до 60 знака.");
+  if(prazno(f.Den))gr.push("Въведи ден.");else if(f.Den.length>20)gr.push("Денят може да е до 20 знака.");
+  var mi=intId(f.Mesta);if(prazno(f.Mesta))gr.push("Полето е задължително.");else if(mi.note||mi.id<1||mi.id>40)gr.push("Местата трябва да са от 1 до 40.");
+  st.push({t:"Контролер",who:"ASP.NET Core",line:"sig",d:"<code>POST /Klubove/Create</code> → <code>Create(Klub klub)</code>; <code>ModelState.IsValid = "+(gr.length?"false":"true")+"</code>"});
+  if(gr.length){st.push({t:"Формулярът отново",who:"без база",d:"Данните не минаха проверката в модела – базата изобщо не се докосва.<br>"+gr.map(esc).join("<br>")});R.form=gr;return fin(R,200);}
+  connStep(st);
+  st.push({t:"Заявка (подготвена)",who:"SqlCommand",line:"sql",d:"<code>INSERT INTO Klubove (…) VALUES (@ime, @kategoria, @rakovoditel, @den, @mesta, 0); SELECT CAST(SCOPE_IDENTITY() AS INT);</code> Командата още <strong>не е изпратена</strong>."});
+  st.push({t:"Параметри",who:"SqlCommand",line:"param",d:"<code>@ime = \""+esc(f.Ime)+"\"</code>, <code>@kategoria = \""+esc(f.Kategoria)+"\"</code>, <code>@rakovoditel = \""+esc(f.Rakovoditel)+"\"</code>, <code>@den = \""+esc(f.Den)+"\"</code>, <code>@mesta = "+mi.id+"</code>"});
+  if(!openStep(st))return fin(R,500,MSG.db);
+  R.reachedDb=true;
+  var nov={Id:S.nextId,Ime:f.Ime,Kategoria:f.Kategoria,Rakovoditel:f.Rakovoditel,Den:f.Den,Mesta:mi.id,Zapisani:0};
+  st.push({t:"ExecuteScalar()",who:"MS SQL Server",line:"exec",row:nov.Id,insert:nov,d:"Сървърът добави реда и му даде <code>Id = "+nov.Id+"</code> (<code>IDENTITY</code>). <code>SCOPE_IDENTITY()</code> върна това число → <code>klub.Id = "+nov.Id+"</code>."});
+  st.push({t:"Пренасочване",who:"ASP.NET Core",d:"<code>RedirectToAction(nameof(Index))</code> → <strong>302</strong> → браузърът иска <code>GET /Klubove</code>."});
+  R.nov=nov;return fin(R,302);
+}
+function fin(R,code,exc){
+  R.code=code;R.exc=exc||null;
+  R.txt={200:"200 OK",302:"302 Found → /Klubove",404:"404 Not Found",500:"500 Internal Server Error"}[code];
+  return R;
+}
+
+/* ---------- изобразяване на стъпките ---------- */
+function clearRun(){$("stages").innerHTML="";$("objs").hidden=true;$("objlist").innerHTML="";$("rh").innerHTML="<span>—</span>";$("rb").innerHTML="";$("stepinfo").textContent="";S.hl=null;S.hlRow=null;}
+function showStep(i){
+  var s=run.R.steps[i];
+  [].forEach.call($("stages").children,function(li){li.classList.remove("now");if(!li.classList.contains("stop"))li.classList.add("done");});
+  var li=document.createElement("li");
+  li.className=s.stop?"stop":"now";
+  li.innerHTML='<div class="t">'+esc(s.t)+'<span class="who">'+esc(s.who)+'</span></div><div class="d">'+s.d+'</div>';
+  $("stages").appendChild(li);
+  S.hl=s.line||null;S.hlRow=s.row||null;
+  if(s.insert){S.db.push(s.insert);S.nextId++;S.created=s.insert.Id;S.restartedAfterCreate=false;}
+  if(s.obj){$("objs").hidden=false;var k=s.obj;$("objlist").insertAdjacentHTML("beforeend",'<span class="obj">Klub { Id = '+k.Id+', Ime = "'+esc(k.Ime)+'" }</span>');}
+  renderCode(run.R.kind);renderDb();
+}
+function advance(){
+  if(!run)return;
+  showStep(run.step);run.step++;
+  $("stepinfo").textContent="Стъпка "+run.step+" от "+run.R.steps.length;
+  if(run.step>=run.R.steps.length)complete();
+}
+function nav(){return '<div class="nav"><b>Училищни клубове</b><span>Начало</span><span>Клубове</span><span>Поверителност</span></div>';}
+function body(R){
+  if(R.code===404)return '<div class="e404"><b>HTTP 404</b>Сървърът не върна съдържание – браузърът показва своя страница за грешка.</div>';
+  if(R.code===500)return '<div class="exc"><h4>An unhandled exception occurred while processing the request.</h4><div class="msg">'+esc(R.exc)+'</div></div>';
+  var h='<div class="mini">'+nav();
+  if(R.kind==="list"||R.code===302){
+    h+='<h4>Клубове</h4>'+(R.code===302?'<p class="okmsg">Клубът „'+esc(R.nov.Ime)+'“ е добавен.</p>':'')+'<table><thead><tr><th>Име</th><th>Категория</th><th>Ден</th><th>Свободни места</th></tr></thead><tbody>';
+    S.db.forEach(function(k){h+="<tr><td>"+esc(k.Ime)+"</td><td>"+esc(k.Kategoria)+"</td><td>"+esc(k.Den)+"</td><td>"+(k.Mesta-k.Zapisani)+"</td></tr>";});
+    h+="</tbody></table><p>Общо клубове: "+S.db.length+"</p>";
+  }else if(R.kind==="details"){
+    var k=R.klub,sv=k.Mesta-k.Zapisani;
+    h+="<h4>"+esc(k.Ime)+"</h4><dl><dt>Категория</dt><dd>"+esc(k.Kategoria)+"</dd><dt>Ръководител</dt><dd>"+esc(k.Rakovoditel)+"</dd><dt>Ден</dt><dd>"+esc(k.Den)+"</dd><dt>Свободни места</dt><dd>"+(sv>0?sv+" от "+k.Mesta:'<span class="red">няма – всички '+k.Mesta+" места са заети</span>")+"</dd></dl>";
+  }else{
+    h+='<h4>Нов клуб</h4>'+R.form.map(function(g){return '<p class="red">'+esc(g)+'</p>';}).join("");
+  }
+  return h+"</div>";
+}
+function complete(){
+  var R=run.R;
+  $("next").disabled=true;$("all").disabled=true;
+  var cls=(R.code===200||R.code===302)?"ok":"bad";
+  var lbl={list:"GET /Klubove",details:"GET /Klubove/Details/"+esc(String($("rid").value).trim()),create:"POST /Klubove/Create"}[R.kind];
+  $("rh").innerHTML='<span><b class="'+cls+'">'+R.txt+"</b></span><span>"+lbl+"</span>";
+  $("rb").innerHTML=body(R);
+  if(R.code===500)S.saw500=true;
+  run=null;
+  lockRun(false);
+  evaluate(R);
+}
+function send(){
+  if(run)return;                        // предишната заявка още не е приключила
+  clearRun();
+  run={R:simulate(selKind()),step:0};
+  lockRun(true);
+  $("next").disabled=false;$("all").disabled=false;
+  advance();
+  if(run)$("next").focus();
+}
+
+/* ---------- мисии ---------- */
+function msg(cls,h){var m=$("mfb");m.className="fb "+cls;m.innerHTML=h;}
+function lockRun(on){
+  ["req","rid","fIme","fKat","fRak","fDen","fMesta","selDb","selCol","selPar","selRead","restart","mission","send","nextm"].forEach(function(id){var e=$(id);if(e)e.disabled=on;});
+  var c=$("req").querySelector('option[value="create"]');c.disabled=on||store.cur!==7;
+}
+function syncReq(){var k=selKind();$("idbox").hidden=k!=="details";$("formbox").hidden=k!=="create";if(!run){S.hl=null;renderCode(k);}}
+function loadMission(i){
+  store.cur=i;save();
+  var M=MISSIONS[i];
+  S=novoS();S.predicted=store.done.indexOf(i)>=0;
+  if(M.setup)M.setup(S);
+  $("mission").value=String(i);
+  $("mt").textContent="Мисия "+M.t;
+  $("mtext").innerHTML=M.text;$("pq").innerHTML=M.q;
+  $("hint").innerHTML=M.hint;$("hintbox").open=false;
+  var pc=$("pchoices");pc.innerHTML="";$("pfb").className="fb";$("pfb").innerHTML="";
+  var red=M.ch.map(function(c,ci){return ci;});
+  for(var k=red.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=red[k];red[k]=red[j];red[j]=t;}
+  var ch=red.map(function(ci){return M.ch[ci];});
+  ch.forEach(function(c){
+    var b=document.createElement("button");b.type="button";b.innerHTML=c[0];b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+      [].forEach.call(pc.children,function(x){x.disabled=true;});
+      b.setAttribute("aria-pressed","true");b.classList.add(c[1]?"right":"wrong");
+      if(!c[1]){[].forEach.call(pc.children,function(x,xi){if(ch[xi][1]){x.classList.add("right");x.setAttribute("aria-pressed","true");}});}
+      if(store.pred[i]===undefined){store.pred[i]=!!c[1];save();}
+      $("pfb").className="fb "+(c[1]?"ok":"bad");
+      $("pfb").innerHTML=(c[1]?"Точно така. ":"Не съвсем. ")+M.why+" Сега провери в симулатора.";
+      S.predicted=true;$("lock").hidden=true;
+    });
+    pc.appendChild(b);
+  });
+  if(S.predicted){[].forEach.call(pc.children,function(x,xi){x.disabled=true;if(ch[xi][1]){x.classList.add("right");x.setAttribute("aria-pressed","true");}});}
+  $("lock").hidden=S.predicted;
+  $("req").value=M.req;$("rid").value=i===2?"99":(i===1?"3":"2");
+  msg("","");
+  if(store.done.indexOf(i)>=0)msg("ok","✓ Мисията е изпълнена. Можеш да експериментираш свободно.");
+  run=null;$("next").disabled=true;$("all").disabled=true;clearRun();
+  lockRun(false);
+  syncReq();renderDb();
+}
+function evaluate(R){
+  var i=store.cur,M=MISSIONS[i];
+  if(M.check(R,S)){
+    if(store.done.indexOf(i)<0){store.done.push(i);save();}
+    msg("ok","✓ "+M.ok+(i<MISSIONS.length-1?' <br><button type="button" class="btn" id="nextm" style="margin-top:6px">Следваща мисия →</button>':""));
+    var nb=$("nextm");if(nb)nb.addEventListener("click",function(){if(run)return;loadMission(i+1);});
+  }else if(store.done.indexOf(i)<0){
+    var t="Отговор <strong>"+R.txt+"</strong>. ";
+    if(R.code===500&&M.setup)t+="Прочети съобщението, поправи жълтото поле в „Кодът“ и изпрати отново.";
+    else if(i===7&&R.code===302)t+="Клубът е записан. Сега натисни „⟳ Рестартирай приложението“ и отвори <code>GET /Klubove</code>.";
+    else if(i===7&&R.kind==="list"&&S.created!==null&&!S.restartedAfterCreate)t+="Клубът е там – но първо рестартирай приложението, за да видиш дали ще остане.";
+    else if(i===7&&R.kind==="create"&&R.form)t+="Попълни формуляра вярно – иначе базата не се докосва.";
+    else t+="Това още не е целта на мисията – прочети задачата.";
+    msg("info",t);
+  }
+  updProgress();
+}
+function updProgress(){
+  $("progress").textContent=store.done.length+"/"+MISSIONS.length+" изпълнени";
+  [].forEach.call($("mission").options,function(o,oi){o.textContent=(store.done.indexOf(oi)>=0?"✓ ":"")+MISSIONS[oi].t;});
+  $("final").hidden=store.done.length<MISSIONS.length;
+  var verni=0,greshni=[];
+  MISSIONS.forEach(function(M,mi){if(store.pred[mi]===true)verni++;else if(store.pred[mi]===false)greshni.push(M.t);});
+  $("fdone").textContent=store.done.length+"/"+MISSIONS.length;
+  $("fpred").textContent=verni+"/"+MISSIONS.length;
+  $("fadv").innerHTML=greshni.length?"Прегледай отново в урока темите от мисиите с грешна прогноза: "+greshni.map(esc).join("; ")+".":"Всички прогнози са верни от първия опит.";
+}
+
+/* ---------- събития ---------- */
+MISSIONS.forEach(function(M,i){var o=document.createElement("option");o.value=String(i);o.textContent=M.t;$("mission").appendChild(o);});
+$("mission").addEventListener("change",function(){loadMission(parseInt(this.value,10));});
+$("req").addEventListener("change",syncReq);
+$("form").addEventListener("submit",function(e){e.preventDefault();if(!$("lock").hidden)return;send();});
+$("next").addEventListener("click",advance);
+$("all").addEventListener("click",function(){while(run)advance();});
+$("restart").addEventListener("click",function(){
+  if(!$("lock").hidden)return;
+  run=null;clearRun();renderCode();renderDb();
+  if(S.created!==null)S.restartedAfterCreate=true;
+  msg("info","⟳ Приложението е спряно и стартирано наново. Паметта му е празна, но таблицата в базата е същата – "+S.db.length+" реда. Сега изпрати <code>GET /Klubove</code>.");
+});
+$("reset").addEventListener("click",function(){store={done:[],cur:0,pred:{}};save();updProgress();loadMission(0);});
+$("fs").addEventListener("click",function(){
+  var d=document.documentElement;
+  if(!document.fullscreenElement){if(d.requestFullscreen)d.requestFullscreen().catch(function(){});}
+  else if(document.exitFullscreen)document.exitFullscreen();
+});
+document.addEventListener("fullscreenchange",function(){$("fs").textContent=document.fullscreenElement?"✕ Изход от цял екран":"⛶ Цял екран";});
+updProgress();
+loadMission(Math.min(store.cur||0,MISSIONS.length-1));
+})();
+</script>
+</body>
+</html>

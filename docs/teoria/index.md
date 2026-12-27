@@ -8,7 +8,7 @@
 |---|---|---|
 | [**Раздел 1. Интернет и HTTP**](razdel-1/index.md) | [Урок 1. Основи на интернет и мрежови протоколи](razdel-1/urok-01-osnovi-na-internet.md)<br>[Урок 2. HTTP. Видове HTTP заявки](razdel-1/urok-02-http-vidove-zayavki.md)<br>[Урок 3. Клиент-сървър комуникация](razdel-1/urok-03-klient-sarvar-komunikatsia.md) | ✅ Публикуван |
 | [**Раздел 2. Разработка на външен интерфейс (front-end)**](razdel-2/index.md) | [Урок 1. Работа с HTML. Основни тагове](razdel-2/urok-01-html-osnovni-tagove.md)<br>[Урок 2. Работа със CSS. Селектори и основни правила](razdel-2/urok-02-css-selektori-i-pravila.md)<br>[Урок 3. Работа с инструментите за разработчици](razdel-2/urok-03-instrumenti-za-razrabotchitsi.md)<br>[Урок 4. Създаване на формуляри](razdel-2/urok-04-formulyari.md)<br>[Урок 5. Създаване на семантични страници](razdel-2/urok-05-semantichni-stranitsi.md)<br>[Урок 6. Създаване на адаптивно оформление на страници](razdel-2/urok-06-adaptivno-oformlenie.md)<br>[Урок 7. Увод в JavaScript. Работа с обекти и събития](razdel-2/urok-07-javascript-obekti-sabitiya.md)<br>[Урок 8. Принципи на DOM. Манипулиране на DOM](razdel-2/urok-08-dom.md) | ✅ Публикуван |
-| [**Раздел 3. Разработка на сървърна част (back-end)**](razdel-3/index.md) | [Урок 1. Работа с MVC концепцията – модел, изглед, контролер](razdel-3/urok-01-mvc.md) | 🟡 Публикува се (1 от 8 урока) |
+| [**Раздел 3. Разработка на сървърна част (back-end)**](razdel-3/index.md) | [Урок 1. Работа с MVC концепцията – модел, изглед, контролер](razdel-3/urok-01-mvc.md)<br>[Урок 2. Комуникация на БД в уеб приложение](razdel-3/urok-02-komunikatsia-bd.md) | 🟡 Публикува се (2 от 8 урока) |
 | [**Раздел 4. REST API**](razdel-4/index.md) | – | ⏳ В подготовка |
 
 ## Как е устроен един урок?

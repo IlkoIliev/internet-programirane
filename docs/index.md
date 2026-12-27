@@ -24,7 +24,7 @@
 |---|---|---|---|
 | **1. Интернет и HTTP** | [3 урока](teoria/razdel-1/index.md) | [6 упражнения и проект](praktika/razdel-1/index.md) | ✅ Публикуван |
 | **2. Външен интерфейс (front-end): HTML, CSS, JavaScript** | [8 урока](teoria/razdel-2/index.md) | [8 упражнения и проект](praktika/razdel-2/index.md) | ✅ Публикуван |
-| **3. Сървърна част (back-end): ASP.NET Core MVC и бази данни** | [1 от 8 урока](teoria/razdel-3/index.md) | [1 упражнение](praktika/razdel-3/index.md) | 🟡 Публикува се |
+| **3. Сървърна част (back-end): ASP.NET Core MVC и бази данни** | [2 от 8 урока](teoria/razdel-3/index.md) | [2 упражнения](praktika/razdel-3/index.md) | 🟡 Публикува се |
 | **4. REST API** | [Преглед](teoria/razdel-4/index.md) | [Преглед](praktika/razdel-4/index.md) | ⏳ В подготовка |
 | **5. Финален проект и публикуване** | – | [Преглед](praktika/razdel-5/index.md) | ⏳ В подготовка |
 
@@ -58,6 +58,7 @@
 | Теория | Учебна практика |
 |---|---|
 | [Урок 1. Работа с MVC концепцията – модел, изглед, контролер](teoria/razdel-3/urok-01-mvc.md) | [Упражнение 1. „Училищни клубове“ – първото MVC приложение](praktika/razdel-3/uprazhnenie-01-mvc.md) |
+| [Урок 2. Комуникация на БД в уеб приложение](teoria/razdel-3/urok-02-komunikatsia-bd.md) | [Упражнение 2. „Училищни клубове“ с база данни](praktika/razdel-3/uprazhnenie-02-bd.md) |
 
 ## Интерактивни лаборатории
 
@@ -85,6 +86,7 @@
 | [JS конзола](interaktivni/razdel-2/js-konzola.html){: target="_blank" } | JavaScript с конзола, обекти като дърво и страница; мисии за обекти, класове и събития | Раздел 2, урок 7 |
 | [DOM дърво на живо](interaktivni/razdel-2/dom-darvo.html){: target="_blank" } | Живо DOM дърво с текстови възли и коментари; мисии за колекции, атрибути, създаване и премахване на елементи | Раздел 2, урок 8 |
 | [Пътят на заявката в MVC](interaktivni/razdel-3/mvc-marshrutizator.html){: target="_blank" } | Адресът стъпка по стъпка: маршрут, контролер, действие, модел, изглед и отговор; реалните грешки 404 и 500 | Раздел 3, урок 1 |
+| [Пътят на данните](interaktivni/razdel-3/patyat-na-dannite.html){: target="_blank" } | Ред от таблицата стъпка по стъпка: връзка, заявка, `Read()`, обект, изглед; реалните грешки на MS SQL Server | Раздел 3, урок 2 |
 
 ## Как да използвате учебника?
 
