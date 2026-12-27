@@ -33,7 +33,9 @@ nav:
           - "Урок 6. Създаване на адаптивно оформление на страници": teoria/razdel-2/urok-06-adaptivno-oformlenie.md
           - "Урок 7. Увод в JavaScript. Работа с обекти и събития": teoria/razdel-2/urok-07-javascript-obekti-sabitiya.md
           - "Урок 8. Принципи на DOM. Манипулиране на DOM": teoria/razdel-2/urok-08-dom.md
-      - Раздел 3: teoria/razdel-3/index.md
+      - Раздел 3:
+          - Преглед на раздела: teoria/razdel-3/index.md
+          - "Урок 1. Работа с MVC концепцията – модел, изглед, контролер": teoria/razdel-3/urok-01-mvc.md
       - Раздел 4: teoria/razdel-4/index.md
 
   - Учебна практика:
@@ -58,7 +60,9 @@ nav:
           - "Упражнение 7. „Задачите на класа“ с JavaScript": praktika/razdel-2/uprazhnenie-07-javascript.md
           - "Упражнение 8. „Галерията на класа“": praktika/razdel-2/uprazhnenie-08-dom.md
           - "Практически проект. Реализиране на адаптивен фронт-енд за уеб сайт": praktika/razdel-2/proekt-uebsait.md
-      - Раздел 3: praktika/razdel-3/index.md
+      - Раздел 3:
+          - Преглед на раздела: praktika/razdel-3/index.md
+          - "Упражнение 1. „Училищни клубове“ – първото MVC приложение": praktika/razdel-3/uprazhnenie-01-mvc.md
       - Раздел 4: praktika/razdel-4/index.md
       - Раздел 5: praktika/razdel-5/index.md
 

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пътят на заявката в MVC</title>
+<style>
+:root{--ink:#082d46;--nav:#174967;--soft:#46738d;--line:#cfe2ee;--bg:#eef6fb;--accent:#ffb62e;--ok:#1b7a3d;--okbg:#e8f6ec;--bad:#b3261e;--badbg:#fdecea;--warnbg:#fff7e0;--mono:Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header.top{background:var(--nav);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header.top h1{margin:0;font-size:21px}
+header.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+.hright{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.msel{font-size:14px;display:flex;align-items:center;gap:6px}
+.msel select{font:inherit;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:#fff;color:var(--ink);max-width:min(80vw,360px)}
+.progress{font-size:14px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:14px}
+.fsb{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.fsb:hover{background:rgba(255,255,255,.12)}
+html:fullscreen body{overflow:auto}
+main.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 30px;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px}
+@media (max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr);gap:0}main.wrap>div{display:contents}
+ #cTask{order:1}#cBrowser{order:2}#cStages{order:3}#cResp{order:4}#cCode{order:5}#final{order:6}}
+@media (max-width:560px){.bar .url span{display:none}.bar .url input{padding-left:10px}}
+.card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+h2{margin:0 0 8px;font-size:18px;color:var(--nav)}
+h3{margin:10px 0 4px;font-size:15px;color:var(--soft)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.task p{margin:6px 0}
+.task ul{margin:6px 0;padding-left:20px}
+code{font:13.5px var(--mono);background:#eef4f8;padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+.predict{background:#f7fbfd;border:1px dashed var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.predict .choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.predict .choices button{text-align:left;border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px}
+.predict .choices button[aria-pressed="true"].right{border-color:var(--ok);background:var(--okbg)}
+.predict .choices button[aria-pressed="true"].wrong{border-color:var(--bad);background:var(--badbg)}
+.predict .choices button:disabled{cursor:default;opacity:.85}
+.fb{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14.5px}
+.fb:empty{display:none}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.bad{background:var(--badbg);border-left:5px solid var(--bad)}
+.fb.info{background:#eef4f8;border-left:5px solid var(--soft)}
+details.hint{margin-top:8px;font-size:14px}
+details.hint summary{cursor:pointer;color:var(--nav);font-weight:600}
+.note{background:#fff8e9;border-left:6px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px}
+.final{background:var(--okbg);border:2px solid var(--ok)}
+.final[hidden]{display:none}
+.small{font-size:13px;color:var(--soft)}
+/* адресна лента */
+.addr{position:relative}
+.bar{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.bar .meth{font:600 14px var(--mono);background:#e7eef3;border-radius:7px;padding:7px 10px;display:flex;align-items:center}
+.bar .url{flex:1 1 260px;display:flex;align-items:center;border:1px solid #8aa9bb;border-radius:7px;background:#fbfdfe;overflow:hidden;min-width:0}
+.bar .url span{font:14px var(--mono);color:var(--soft);padding-left:10px;white-space:nowrap}
+.bar .url input{flex:1;min-width:0;border:0;background:transparent;font:15px var(--mono);color:var(--ink);padding:7px 8px 7px 0}
+.bar .url input:focus{outline:none}
+.bar .url:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.btn{border:0;border-radius:7px;padding:7px 14px;background:var(--nav);color:#fff}
+.btn.sec{background:#e7eef3;color:var(--ink)}
+.btn.go{background:var(--ok)}
+.btn:disabled{opacity:.5;cursor:default}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{font:12.5px var(--mono);border:1px solid #9bb8c9;background:#fff;color:var(--ink);border-radius:14px;padding:2px 10px}
+.lock{position:absolute;inset:-4px;background:rgba(255,255,255,.93);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:600;color:var(--nav);z-index:2}
+.lock[hidden]{display:none}
+.stepbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px;align-items:center}
+/* етапи */
+ol.stages{list-style:none;margin:8px 0 0;padding:0;counter-reset:st}
+ol.stages li{counter-increment:st;position:relative;border:2px solid var(--line);border-radius:10px;padding:8px 12px 8px 50px;margin-bottom:8px;background:#fafcfd;transition:background .2s,border-color .2s}
+ol.stages li::before{content:counter(st);position:absolute;left:12px;top:9px;width:26px;height:26px;border-radius:50%;background:#dbe7ef;color:var(--soft);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+ol.stages li .t{font-weight:700;font-size:14.5px}
+ol.stages li .who{font-size:12px;color:var(--soft);margin-left:6px;font-weight:400}
+ol.stages li .d{font-size:14px;margin-top:3px;min-height:1.2em}
+ol.stages li .d:empty::before{content:"…";color:#9bb0bd}
+ol.stages li.now{border-color:var(--accent);background:#fffaf0}
+ol.stages li.now::before{background:var(--accent);color:var(--ink)}
+ol.stages li.done::before{background:var(--nav);color:#fff}
+ol.stages li.stop{border-color:var(--bad);background:var(--badbg)}
+ol.stages li.stop::before{content:"✕";background:var(--bad);color:#fff}
+ol.stages li.skip{opacity:.5}
+ol.stages li.skip .d::before{content:"не се изпълнява";color:#7b8f9c;font-style:italic}
+.vals{display:inline-flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px}
+.vals span{font:13px var(--mono);background:#e6f0f6;border:1px solid #c5d9e5;border-radius:5px;padding:0 6px}
+.vals span b{color:var(--nav)}
+/* код */
+pre.code{margin:6px 0 0;font:12.8px/1.5 var(--mono);background:#f4f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+pre.code .c{color:#5f7f6a}
+pre.code .k{color:#0b4f9c}
+pre.code .hl{background:#fff1c7;display:inline-block;border-radius:3px}
+pre.code select,pre.code input{font:12.8px var(--mono);border:1px solid #c59a2a;border-radius:4px;background:#fffdf3;color:var(--ink);padding:1px 4px;max-width:100%}
+pre.code input{width:15ch}
+ul.files{list-style:none;margin:6px 0 0;padding:0;font:13px/1.6 var(--mono)}
+ul.files li{padding-left:16px}
+ul.files li.dir{padding-left:0;font-weight:700;color:var(--nav)}
+ul.files .miss{color:var(--bad);text-decoration:line-through}
+ul.files button{font:12px Arial,sans-serif;margin-left:8px;border:1px solid var(--ok);background:var(--okbg);color:var(--ok);border-radius:5px;padding:0 6px}
+/* отговор */
+.resp{border:2px solid var(--nav);border-radius:8px;overflow:hidden;background:#fff}
+.resp .rh{background:#e7eef3;font:13px var(--mono);padding:5px 10px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.resp .rh b.ok{color:var(--ok)}.resp .rh b.bad{color:var(--bad)}
+.resp .rb{padding:10px 14px;min-height:120px;font-size:14px;overflow-x:auto}
+.resp .rb:empty::before{content:"Тук ще се появи отговорът на сървъра.";color:#7b8f9c}
+.mini .nav{display:flex;gap:14px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:8px;font-size:13px;flex-wrap:wrap}
+.mini .nav b{font-weight:600}
+.mini .nav span{color:#0d6efd}
+.mini h4{margin:4px 0 8px;font-size:22px;font-weight:500}
+.mini table{border-collapse:collapse;width:100%;font-size:13.5px}
+.mini th,.mini td{border-bottom:1px solid #dee2e6;padding:4px 6px;text-align:left}
+.mini a{color:#0d6efd}
+.mini .red{color:#dc3545}
+.mini dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:0}
+.mini dt{font-weight:700}.mini dd{margin:0}
+.mini .pbtn{display:inline-block;background:#0d6efd;color:#fff;border-radius:5px;padding:2px 10px;font-size:13px}
+.mini .fld{display:block;margin:3px 0 6px}
+.mini .fld i{display:block;border:1px solid #ced4da;border-radius:5px;height:24px;width:min(260px,100%)}
+.exc h4{margin:0 0 6px;font:600 17px Arial,sans-serif;color:#44525e}
+.exc .msg{font:14px var(--mono);color:#6b4c00;background:var(--warnbg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.exc .loc{font:13px var(--mono);margin-top:6px;color:var(--soft)}
+.e404{font:15px var(--mono);color:#5f6b75;padding:20px 0;text-align:center}
+.e404 b{display:block;font-size:20px;color:var(--bad)}
+.lbl{font-size:12px;color:var(--soft);margin-top:6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Пътят на заявката в MVC</h1>
+    <p>Въведи адрес и проследи как ASP.NET Core стига до контролера, модела и изгледа.</p>
+  </div>
+  <div class="hright">
+    <label class="msel">Мисия:
+      <select id="mission" aria-label="Избор на мисия"></select>
+    </label>
+    <span class="progress" id="progress">0/8 изпълнени</span>
+    <button type="button" class="fsb" id="fs" aria-label="Цял екран">⛶ Цял екран</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div>
+    <section class="card task" id="cTask" aria-labelledby="mt">
+      <h2 id="mt">Мисия</h2>
+      <div id="mtext"></div>
+      <div class="predict" id="predict">
+        <strong>Предскажи:</strong> <span id="pq"></span>
+        <div class="choices" id="pchoices"></div>
+        <div class="fb" id="pfb" aria-live="polite"></div>
+      </div>
+      <details class="hint" id="hintbox"><summary>Подсказка</summary><div id="hint"></div></details>
+      <div class="fb" id="mfb" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="cCode" aria-labelledby="ct">
+      <h2 id="ct">Приложението на сървъра</h2>
+      <p class="small">Опростен вид на кода на „Училищни клубове“. Жълтите полета се променят в някои мисии.</p>
+      <h3>Program.cs – маршрути</h3>
+      <pre class="code" id="routesCode"></pre>
+      <h3>Controllers/KluboveController.cs – действието Details</h3>
+      <pre class="code" id="ctrlCode"></pre>
+      <h3>Views</h3>
+      <ul class="files" id="files"></ul>
+      <h3>Данни в паметта (KluboveDanni)</h3>
+      <p class="small" id="danni"></p>
+    </section>
+
+    <section class="card final" id="final" hidden>
+      <h2>Всички мисии са изпълнени!</h2>
+      <p>Изпълнени мисии: <strong id="fdone">0/8</strong> · Верни прогнози от първия опит: <strong id="fpred">0/8</strong></p>
+      <p id="fadv"></p>
+      <p>Вече можеш да проследиш заявката от адреса до HTML: маршрут → контролер → действие → модел → изглед → отговор, и да познаеш по кода и съобщението къде е спряла.</p>
+      <button type="button" class="btn sec" id="reset">Започни отначало</button>
+    </section>
+  </div>
+
+  <div>
+    <section class="card" id="cBrowser" aria-labelledby="bt">
+      <h2 id="bt">Браузър</h2>
+      <div class="addr">
+        <form class="bar" id="form" autocomplete="off">
+          <span class="meth">GET</span>
+          <label class="url"><span>http://localhost:5234</span><input id="url" value="/" aria-label="Път на адреса" spellcheck="false"></label>
+          <button type="submit" class="btn go" id="send">Изпрати</button>
+        </form>
+        <div class="lock" id="lock">Първо отговори на въпроса „Предскажи“ в картата „Мисия“.</div>
+      </div>
+      <div class="quick" id="quick" aria-label="Бързи адреси"></div>
+      <div class="stepbar">
+        <button type="button" class="btn" id="next" disabled>Следваща стъпка ▶</button>
+        <button type="button" class="btn sec" id="all" disabled>Покажи всички</button>
+        <span class="small" id="stepinfo"></span>
+      </div>
+    </section>
+
+    <section class="card" id="cStages" aria-labelledby="st">
+      <h2 id="st">На сървъра</h2>
+      <ol class="stages" id="stages">
+        <li><div class="t">Заявка<span class="who">браузър</span></div><div class="d"></div></li>
+        <li><div class="t">Маршрутизация<span class="who">ASP.NET Core</span></div><div class="d"></div></li>
+        <li><div class="t">Контролер<span class="who">ASP.NET Core</span></div><div class="d"></div></li>
+        <li><div class="t">Действие<span class="who">твоят код</span></div><div class="d"></div></li>
+        <li><div class="t">Модел<span class="who">твоят код</span></div><div class="d"></div></li>
+        <li><div class="t">Изглед<span class="who">Razor</span></div><div class="d"></div></li>
+        <li><div class="t">Отговор<span class="who">ASP.NET Core → браузър</span></div><div class="d"></div></li>
+      </ol>
+    </section>
+
+    <section class="card" id="cResp" aria-labelledby="rt">
+      <h2 id="rt">Отговор</h2>
+      <div class="resp"><div class="rh" id="rh"><span>—</span></div><div class="rb" id="rb"></div></div>
+      <p class="lbl">Опростена рисунка на страницата. Съобщенията за грешки са взети дословно от реално стартирано приложение на .NET 10.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var KEY="ipr-mvc-marshrutizator-v2";
+function own(o,k){return Object.prototype.hasOwnProperty.call(o,k);}   // само собствените имена – не constructor, __proto__ и др.
+function namiKontroler(ime){ime=(ime||"").toLowerCase();return own(CONTROLLERS,ime)?CONTROLLERS[ime]:null;}
+function namiDeystvie(c,ime){ime=(ime||"").toLowerCase();return c&&own(c.actions,ime)?c.actions[ime]:null;}
+var KLUBOVE=[
+ {Id:1,Ime:"Астрономия",Kategoria:"Наука",Rakovoditel:"г-жа Петрова",Den:"четвъртък",Mesta:16,Zapisani:11},
+ {Id:2,Ime:"Роботика",Kategoria:"Технологии",Rakovoditel:"г-н Стоянов",Den:"понеделник",Mesta:12,Zapisani:12},
+ {Id:3,Ime:"Театър",Kategoria:"Изкуство",Rakovoditel:"г-жа Николова",Den:"петък",Mesta:25,Zapisani:17},
+ {Id:4,Ime:"Шахмат",Kategoria:"Спорт",Rakovoditel:"г-жа Василева",Den:"сряда",Mesta:14,Zapisani:6}
+];
+var CONTROLLERS={
+ home:{name:"HomeController",short:"Home",actions:{index:"Index",privacy:"Privacy"}},
+ klubove:{name:"KluboveController",short:"Klubove",actions:{index:"Index",details:"Details",create:"Create"}}
+};
+var MSG_NOVIEW="InvalidOperationException: The view 'Details' was not found. The following locations were searched:\n/Views/Klubove/Details.cshtml\n/Views/Shared/Details.cshtml";
+var MSG_TYPE="InvalidOperationException: The model item passed into the ViewDataDictionary is of type 'System.Collections.Generic.List`1[UchilishtniKlubove.Models.Klub]', but this ViewDataDictionary instance requires a model item of type 'UchilishtniKlubove.Models.Klub'.";
+var MSG_NULL="NullReferenceException: Object reference not set to an instance of an object.";
+
+/* ---------- мисии ---------- */
+var MISSIONS=[
+ {t:"1. Стойности по подразбиране",
+  text:"<p>Шаблонът на маршрута е <code>{controller=Home}/{action=Index}/{id?}</code>. Знакът <code>=</code> задава стойност по подразбиране, а <code>?</code> – че частта не е задължителна.</p><p><strong>Задача:</strong> изпрати заявка към началния адрес <code>/</code> и проследи всички стъпки до отговора.</p>",
+  q:"Кой метод ще обслужи адреса <code>/</code>?",
+  ch:[["HomeController.Index()",1],["KluboveController.Index()",0],["Никой – адресът е празен и ще се получи 404",0]],
+  why:"Адресът няма части, затова се използват стойностите по подразбиране: controller = Home, action = Index.",
+  hint:"Адресът вече е <code>/</code> – натисни „Изпрати“ и после „Следваща стъпка“ до последния етап.",
+  quick:["/"],
+  check:function(r){return r.ctrl==="Home"&&r.action==="Index"&&r.code===200&&r.path==="/";},
+  ok:"Без нито една част в адреса маршрутизацията използва Home и Index. Затова „Начало“ се показва и на <code>/</code>, и на <code>/Home</code>, и на <code>/Home/Index</code>."},
+ {t:"2. Списъкът с клубове",
+  text:"<p>Контролерът за клубовете е класът <code>KluboveController</code>. В адреса думата <code>Controller</code> не се пише.</p><p><strong>Задача:</strong> напиши адрес, който показва списъка с всички клубове.</p>",
+  q:"В кой файл ще потърси ASP.NET Core изгледа най-напред, когато <code>KluboveController.Index()</code> върне <code>View(klubove)</code>?",
+  ch:[["Views/Klubove/Index.cshtml",1],["Views/Shared/Index.cshtml",0],["Views/Index.cshtml",0],["Views/KluboveController/Index.cshtml",0]],
+  why:"Първо се търси в папката на контролера (без „Controller“) файл с името на действието, после в Views/Shared.",
+  hint:"Опитай <code>/Klubove</code>. Действието Index е по подразбиране, а главните и малките букви нямат значение.",
+  quick:["/Klubove","/klubove/index"],
+  check:function(r){return r.ctrl==="Klubove"&&r.action==="Index"&&r.code===200;},
+  ok:"<code>/Klubove</code>, <code>/Klubove/Index</code> и <code>/klubove/index</code> водят до едно и също действие. Изгледът е <code>Views/Klubove/Index.cshtml</code> с <code>@model List&lt;Klub&gt;</code>."},
+ {t:"3. Един клуб",
+  text:"<p>Действието <code>Details(int id)</code> показва един клуб. Стойността на <code>id</code> идва от третата част на адреса.</p><p><strong>Задача:</strong> отвори страницата на клуба <strong>„Театър“</strong>. Номерата на клубовете са в картата „Данни в паметта“.</p>",
+  q:"Каква стойност ще получи параметърът <code>int id</code> при адрес <code>/Klubove/Details/abc</code>?",
+  ch:[["0 – стойността не е число и int получава стойността си по подразбиране",1],["null",0],["Приложението ще спре с грешка 500 при превръщането в число",0]],
+  why:"Свързването на модела не успява да превърне „abc“ в число, затова id остава 0. Клуб с номер 0 няма → 404.",
+  hint:"„Театър“ е с номер 3. Можеш да опиташ и <code>/Klubove/Details?id=3</code> – стойността може да дойде и от адреса след <code>?</code>.",
+  quick:["/Klubove/Details/3","/Klubove/Details/abc"],
+  check:function(r){return r.ctrl==="Klubove"&&r.action==="Details"&&r.id===3&&r.code===200;},
+  ok:"Маршрутизацията подаде <code>id = 3</code>, моделът намери клуба и изгледът <code>Details.cshtml</code> го показа."},
+ {t:"4. 404, върнато от действието",
+  text:"<p>Код 404 може да върне и твоят код: <code>return NotFound();</code>.</p><p><strong>Задача:</strong> напиши адрес, при който действието <code>Details</code> <em>се изпълнява</em>, но връща 404.</p>",
+  q:"Ако сложиш точка на прекъсване (breakpoint) на първия ред на <code>Details</code> и отвориш <code>/Klubove/Details/99</code>, ще спре ли изпълнението там?",
+  ch:[["Да – маршрутът е намерен и действието се извиква с id = 99",1],["Не – при 404 кодът на контролера не се изпълнява",0]],
+  why:"Маршрутът и действието съществуват. Действието се изпълнява, търси клуб 99, получава null и само решава да върне NotFound().",
+  hint:"Използвай номер на клуб, който не съществува – например 99. После опитай <code>/Klubove/Details?klubId=1</code>: в адреса има число, а действието пак връща 404. Защо?",
+  quick:["/Klubove/Details/99","/Klubove/Details?klubId=1"],
+  check:function(r){return r.ctrl==="Klubove"&&r.action==="Details"&&r.code===404&&r.reached;},
+  ok:"Действието се изпълни, моделът върна <code>null</code>, а <code>NotFound()</code> даде 404 с празно съдържание."},
+ {t:"5. 404 от маршрутизацията",
+  text:"<p>Понякога ASP.NET Core не стига до твоя код.</p><p><strong>Задача:</strong> напиши адрес, при който <strong>не се намира контролер или действие</strong>.</p>",
+  q:"Защо <code>/Klub/Details/2</code> дава 404, въпреки че клуб 2 съществува?",
+  ch:[["Няма клас KlubController – кодът на KluboveController изобщо не се изпълнява",1],["Действието Details не намира клуб 2",0],["Адресът трябва да е с главни букви: /KLUB/DETAILS/2",0]],
+  why:"От „Klub“ се търси клас KlubController. Такъв няма, затова маршрутизацията връща 404 сама.",
+  hint:"Сгреши името на контролера (<code>/Klub/Details/2</code>) или на действието (<code>/Klubove/Nyama</code>).",
+  quick:["/Klub/Details/2","/Klubove/Nyama"],
+  check:function(r){return r.code===404&&!r.reached;},
+  ok:"Тук точка на прекъсване в контролера няма да спре никъде. Провери името на класа (с окончание Controller) и името на метода."},
+ {t:"6. Липсващ изглед",
+  text:"<p>Някой е изтрил файла <code>Views/Klubove/Details.cshtml</code> (виж „Views“).</p><p><strong>Задача:</strong> отвори страницата на някой клуб и прочети съобщението. После <strong>възстанови файла</strong> и провери отново.</p>",
+  q:"Какъв код ще върне сървърът при <code>/Klubove/Details/1</code>?",
+  ch:[["500 – действието връща View(klub), но изгледът не е намерен",1],["404 – няма такава страница",0],["200 – показва се празна страница",0]],
+  why:"Маршрутът, контролерът и действието са наред, затова не е 404. Грешката е при търсенето на изгледа – изключение и код 500.",
+  hint:"Изпрати <code>/Klubove/Details/1</code>, прочети кои места са претърсени, натисни „Възстанови“ до файла и изпрати отново.",
+  quick:["/Klubove/Details/1"],
+  setup:function(s){s.viewMissing=true;},
+  check:function(r,s){return s.saw500&&!s.viewMissing&&r.action==="Details"&&r.code===200;},
+  ok:"Съобщението казва точно къде е търсен файлът: <code>/Views/Klubove/Details.cshtml</code> и <code>/Views/Shared/Details.cshtml</code>. Провери папката и името."},
+ {t:"7. Грешен тип модел",
+  text:"<p>Изгледът <code>Details.cshtml</code> започва с <code>@model Klub</code> – очаква <strong>един</strong> клуб. В контролера някой е променил реда с <code>return</code> (жълтото поле).</p><p><strong>Задача:</strong> отвори страницата на клуб, прочети грешката и избери правилния ред, така че страницата да се покаже.</p>",
+  q:"Какво ще стане, ако действието подаде целия списък, а изгледът очаква един клуб?",
+  ch:[["500 – InvalidOperationException: типът на модела не съвпада",1],["Ще се покаже първият клуб от списъка",0],["Грешка при компилиране – проектът няма да тръгне",0]],
+  why:"Типът се проверява при изпълнение, когато изгледът получи модела. Изключението казва и двата типа – подадения и очаквания.",
+  hint:"Опитай и с <code>return View();</code> – грешката е друга. Правилният ред подава намерения клуб.",
+  quick:["/Klubove/Details/2"],
+  setup:function(s){s.ret="list";},
+  check:function(r,s){return s.saw500&&s.ret==="klub"&&r.action==="Details"&&r.code===200;},
+  ok:"Аргументът на <code>View(…)</code> трябва да е от типа в <code>@model</code>. Без аргумент <code>Model</code> е <code>null</code> и първото <code>Model.Ime</code> хвърля NullReferenceException."},
+ {t:"8. Собствен маршрут",
+  text:"<p>Искаме кратък адрес за клуб: <code>/klub/3</code> да отваря „Театър“. В <code>Program.cs</code> има втори маршрут с име <code>klub</code>, който винаги води до <code>Klubove</code> → <code>Details</code>. Липсва само шаблонът му (жълтото поле).</p><p><strong>Задача:</strong> напиши шаблона и отвори <code>/klub/3</code>. Маршрутите се проверяват <strong>по ред</strong> – първо <code>klub</code>, после <code>default</code>.</p>",
+  q:"Кой шаблон ще накара <code>/klub/3</code> да извика <code>Details(3)</code>?",
+  ch:[["klub/{id}",1],["{controller}/{id}",0],["klub/id",0]],
+  why:"„klub“ е буквална част – трябва да съвпадне точно. {id} е параметър, който взима 3. Контролерът и действието идват от defaults.",
+  hint:"Напиши <code>klub/{id}</code>. После опитай и шаблона <code>{id}</code> и отвори <code>/Klubove</code> – ще видиш защо редът на маршрутите има значение.",
+  quick:["/klub/3","/Klubove"],
+  setup:function(s){s.custom="";},
+  check:function(r){return mission8(r).ok;},
+  ok:"Маршрутът <code>klub</code> пасна пръв и подаде <code>id = 3</code>. Старият адрес <code>/Klubove/Details/3</code> продължава да работи през <code>default</code>."}
+];
+
+/* ---------- състояние ---------- */
+var store={done:[],cur:0,pred:{}};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.done)){store=o;if(!store.pred)store.pred={};}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+var S=null; // състояние на мисията
+var run=null; // текуща заявка
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+/* ---------- маршрутизация ---------- */
+function dec(x){try{return decodeURIComponent(x);}catch(e){return x;}}  // неправилно кодиран адрес остава както е
+function parseTemplate(p){
+  p=(p||"").trim().replace(/^~?\//,"").replace(/\/$/,"");
+  if(p==="")return {segs:[],ok:true};
+  var segs=p.split("/"),out=[];
+  for(var i=0;i<segs.length;i++){
+    var s=segs[i],m=/^\{([A-Za-z]\w*)(\?)?(?:=([^}]*))?\}$/.exec(s);
+    if(m){
+      if(out.some(function(o){return o.param===m[1].toLowerCase();}))return {ok:false,err:"Параметърът {"+m[1]+"} се среща два пъти"};
+      out.push({param:m[1].toLowerCase(),opt:!!m[2],def:m[3]});}
+    else if(/[{}]/.test(s)||s===""){return {ok:false,err:"Неправилна част в шаблона: „"+s+"“"};}
+    else out.push({lit:s});
+  }
+  return {segs:out,ok:true};
+}
+function matchRoute(tpl,parts,defaults){
+  var vals=Object.create(null);
+  for(var k in defaults)vals[k]=defaults[k];
+  if(parts.length>tpl.segs.length)return null;
+  for(var i=0;i<tpl.segs.length;i++){
+    var t=tpl.segs[i],p=parts[i];
+    if(t.lit!==undefined){if(p===undefined||p.toLowerCase()!==t.lit.toLowerCase())return null;continue;}
+    if(p!==undefined)vals[t.param]=dec(p);
+    else if(t.def!==undefined)vals[t.param]=t.def;
+    else if(!t.opt)return null;
+  }
+  return vals;
+}
+function routesList(){
+  var r=[];
+  if(S.custom!==undefined){
+    var tp=parseTemplate(S.custom);
+    r.push({name:"klub",pattern:S.custom,tpl:tp,defaults:{controller:"Klubove",action:"Details"}});
+  }
+  r.push({name:"default",pattern:"{controller=Home}/{action=Index}/{id?}",tpl:parseTemplate("{controller=Home}/{action=Index}/{id?}"),defaults:{}});
+  return r;
+}
+
+/* ---------- мисия 8: новият маршрут трябва да е правилен и да не разваля старите ---------- */
+function mission8(r){
+  var out={ok:false,problems:[]};
+  if(!(r.route==="klub"&&r.action==="Details"&&r.id===3&&r.code===200&&/^\/klub\/3\/?$/i.test(r.path)))return out;
+  var tp=parseTemplate(S.custom||"");
+  if(!tp.ok||!tp.segs.length||tp.segs[0].lit===undefined||tp.segs[0].lit.toLowerCase()!=="klub")
+    out.problems.push("шаблонът трябва да започва с буквалната част <code>klub</code>");
+  [["/Klubove",200],["/Klubove/Index",200],["/Klubove/Details/3",200],["/Klubove/Create",200],["/Home/Privacy",200],["/",200],["/anything/3",404]].forEach(function(t){
+    var x=simulate(t[0]);
+    if(x.code!==t[1])out.problems.push("<code>"+t[0]+"</code> → "+x.txt+" (очаква се "+t[1]+")");
+  });
+  out.ok=out.problems.length===0;
+  return out;
+}
+
+/* ---------- симулация на една заявка ---------- */
+function simulate(path){
+  var R={path:path,stages:[],code:0,reached:false,ctrl:null,action:null,id:null,route:null};
+  var q="",pth=path;
+  var qi=path.indexOf("?");if(qi>=0){q=path.slice(qi+1);pth=path.slice(0,qi);}
+  if(pth.charAt(0)!=="/")pth="/"+pth;
+  R.path=pth+(q?"?"+q:"");
+  var parts=pth.split("/").filter(function(x){return x!=="";});
+  var query=Object.create(null);q.split("&").forEach(function(kv){if(!kv)return;var a=kv.split("=");query[dec(a[0]).toLowerCase()]=dec(a[1]||"");});
+  var st=R.stages;
+  st.push({h:"<code>GET "+esc(R.path)+"</code> към сървъра <code>localhost:5234</code>."});
+  // маршрути
+  var routes=routesList(),found=null,firstVals=null,firstRoute=null,tried=[];
+  for(var i=0;i<routes.length;i++){
+    var rt=routes[i];
+    if(rt.name==="klub"&&!(rt.pattern||"").trim()){tried.push("<code>klub</code> – шаблонът още не е написан, маршрутът се пропуска");continue;}
+    if(!rt.tpl.ok){tried.push("<code>"+rt.name+"</code>: "+esc(rt.tpl.err)+" – маршрутът се пропуска");continue;}
+    var v=matchRoute(rt.tpl,parts,rt.defaults);
+    if(!v){tried.push("<code>"+rt.name+"</code> (<code>"+esc(rt.pattern||"(празен)")+"</code>) – не пасва");continue;}
+    var c=namiKontroler(v.controller);
+    var a=namiDeystvie(c,v.action);
+    if(!firstVals){firstVals=v;firstRoute=rt;}
+    if(c&&a){found={rt:rt,v:v,c:c,a:a};break;}
+    tried.push("<code>"+rt.name+"</code> пасва на шаблона, но няма действие <code>"+esc(v.controller)+"Controller."+esc(v.action)+"</code>");
+  }
+  function valsHtml(v){
+    var h='<span class="vals">';
+    ["controller","action","id"].forEach(function(k){if(v[k]!==undefined)h+="<span><b>"+k+"</b> = "+esc(v[k])+"</span>";});
+    return h+"</span>";
+  }
+  var triedHtml=tried.length?'<div class="small">'+tried.join("<br>")+"</div>":"";
+  if(!found){
+    var h;
+    if(firstVals){
+      h="Шаблонът дава стойностите "+valsHtml(firstVals)+triedHtml;
+      st.push({h:h});
+      var cc=namiKontroler(firstVals.controller);
+      if(!cc){st.push({h:"Няма клас <code>"+esc(firstVals.controller)+"Controller</code>. ASP.NET Core отговаря сам с 404 – <strong>кодът ти не се изпълнява</strong>.",stop:true});}
+      else{st.push({h:"<code>"+cc.name+"</code> ✓"});st.push({h:"В <code>"+cc.name+"</code> няма публичен метод <code>"+esc(firstVals.action)+"</code>. ASP.NET Core отговаря сам с 404.",stop:true});}
+    }else{
+      st.push({h:"Нито един маршрут не пасва на адреса."+triedHtml+(parts.length>3?' <span class="small">Адресът има повече части, отколкото шаблонът позволява.</span>':""),stop:true});
+    }
+    R.code=404;R.body="404";
+    return finish(R);
+  }
+  R.route=found.rt.name;R.ctrl=found.c.short;R.action=found.a;
+  st.push({h:"Маршрут <code>"+found.rt.name+"</code> (<code>"+esc(found.rt.pattern)+"</code>) дава "+valsHtml(found.v)+triedHtml});
+  st.push({h:"<code>new "+found.c.name+"()</code> ✓"});
+  R.reached=true;
+  var act=found.a;
+  if(found.c.short==="Home"){
+    st.push({h:"<code>"+act+"()</code> → <code>return View();</code>"});
+    st.push({h:"Това действие не използва модел."});
+    st.push({h:"<code>Views/Home/"+act+".cshtml</code> ✓ → вмъква се в <code>_Layout.cshtml</code>"});
+    R.code=200;R.body=act==="Index"?"home":"privacy";return finish(R);
+  }
+  if(act==="Index"){
+    st.push({h:"<code>Index()</code>"});
+    st.push({h:"<code>KluboveDanni.VsichkiKlubove()</code> → <code>List&lt;Klub&gt;</code> с "+KLUBOVE.length+" клуба"});
+    st.push({h:"<code>return View(klubove);</code> → <code>Views/Klubove/Index.cshtml</code> ✓ (<code>@model List&lt;Klub&gt;</code>)"});
+    R.code=200;R.body="index";return finish(R);
+  }
+  if(act==="Create"){
+    st.push({h:"<code>[HttpGet] Create()</code> – заявката е GET"});
+    st.push({h:"Празен формуляр – модел не се подава."});
+    st.push({h:"<code>Views/Klubove/Create.cshtml</code> ✓"});
+    R.code=200;R.body="create";return finish(R);
+  }
+  // Details
+  var raw=found.v.id,src="от маршрута";
+  if(raw===undefined&&query.id!==undefined){raw=query.id;src="от <code>?id=</code> в адреса";}
+  var id=0,note="";
+  var drugi=Object.keys(query).filter(function(k){return k!=="id";});
+  if(raw===undefined){
+    note="стойност няма → <code>id</code> получава стойността по подразбиране <code>0</code>";
+    if(drugi.length)note+="; в адреса има <code>"+esc(drugi.join(", "))+"</code>, но параметърът на действието се казва <code>id</code> – тази стойност не се използва";
+  }
+  else if(/^-?\d+$/.test(raw)&&Number(raw)>=-2147483648&&Number(raw)<=2147483647){id=parseInt(raw,10);note="<code>\""+esc(raw)+"\"</code> "+src+" → <code>int</code>";}
+  else{note="<code>\""+esc(raw)+"\"</code> не може да се превърне в <code>int</code>"+(/^-?\d+$/.test(raw)?" (извън обхвата на int)":"")+" → <code>id = 0</code>, а в <code>ModelState</code> се записва грешка <code>The value '"+esc(raw)+"' is not valid.</code>";}
+  R.id=id;
+  st.push({h:"<code>Details(id: "+id+")</code> <span class=\"small\">("+note+")</span>"});
+  var klub=null;for(var j=0;j<KLUBOVE.length;j++)if(KLUBOVE[j].Id===id)klub=KLUBOVE[j];
+  if(!klub){
+    st.push({h:"<code>KluboveDanni.NamiPoId("+id+")</code> → <code>null</code>. <code>if (klub == null) return NotFound();</code>",stop:true});
+    R.code=404;R.body="404";return finish(R);
+  }
+  st.push({h:"<code>KluboveDanni.NamiPoId("+id+")</code> → <code>Klub { Ime = \""+klub.Ime+"\", … }</code>"});
+  var ret=S.ret||"klub";
+  var retTxt={klub:"View(klub)",list:"View(KluboveDanni.VsichkiKlubove())",none:"View()"}[ret];
+  if(S.viewMissing){
+    st.push({h:"<code>return "+retTxt+";</code> → търси <code>/Views/Klubove/Details.cshtml</code> ✕, <code>/Views/Shared/Details.cshtml</code> ✕",stop:true});
+    R.code=500;R.body="exc";R.exc=MSG_NOVIEW;R.loc="Microsoft.AspNetCore.Mvc.ViewEngines.ViewEngineResult.EnsureSuccessful";return finish(R);
+  }
+  if(ret==="list"){
+    st.push({h:"<code>return "+retTxt+";</code> → <code>Details.cshtml</code> е намерен, но <code>@model Klub</code> получава <code>List&lt;Klub&gt;</code>",stop:true});
+    R.code=500;R.body="exc";R.exc=MSG_TYPE;R.loc="";return finish(R);
+  }
+  if(ret==="none"){
+    st.push({h:"<code>return View();</code> → <code>Details.cshtml</code> е намерен, <code>Model</code> е <code>null</code>; ред 3: <code>ViewData[\"Title\"] = Model.Ime;</code>",stop:true});
+    R.code=500;R.body="exc";R.exc=MSG_NULL;R.loc="Views/Klubove/Details.cshtml: line 3";return finish(R);
+  }
+  st.push({h:"<code>return View(klub);</code> → <code>Views/Klubove/Details.cshtml</code> ✓ (<code>@model Klub</code>)"});
+  R.code=200;R.body="details";R.klub=klub;return finish(R);
+}
+function finish(R){
+  var txt={200:"200 OK",404:"404 Not Found",500:"500 Internal Server Error"}[R.code];
+  var extra={200:"HTML страница",404:"празно съдържание",500:"страница с изключение (среда за разработка)"}[R.code];
+  // запълни до 6 етапа и добави отговора като 7-ми
+  var stopAt=-1;for(var i=0;i<R.stages.length;i++)if(R.stages[i].stop){stopAt=i;break;}
+  while(R.stages.length<6)R.stages.push({skip:true});
+  R.stages.push({h:"<strong>"+txt+"</strong> – "+extra});
+  R.stopAt=stopAt;R.txt=txt;
+  return R;
+}
+
+/* ---------- изобразяване на отговора ---------- */
+function nav(){return '<div class="nav"><b>Училищни клубове</b><span>Начало</span><span>Клубове</span><span>Поверителност</span></div>';}
+function body(R){
+  if(R.body==="404")return '<div class="e404"><b>HTTP 404</b>Сървърът не върна съдържание – браузърът показва своя страница за грешка.</div>';
+  if(R.body==="exc")return '<div class="exc"><h4>An unhandled exception occurred while processing the request.</h4><div class="msg">'+esc(R.exc)+'</div>'+(R.loc?'<div class="loc">'+esc(R.loc)+'</div>':'')+'</div>';
+  var h='<div class="mini">'+nav();
+  if(R.body==="home")h+='<div style="text-align:center"><h4>Училищни клубове</h4><p>Разгледай клубовете в нашето училище.</p><span class="pbtn">Към клубовете</span></div>';
+  else if(R.body==="privacy")h+='<h4>Поверителност</h4><p>Учебно приложение. Данните се пазят само в паметта на сървъра и изчезват при рестарт.</p>';
+  else if(R.body==="index"){
+    h+='<h4>Клубове</h4><p><span class="pbtn">Нов клуб</span></p><table><thead><tr><th>Име</th><th>Категория</th><th>Ден</th><th>Свободни места</th><th></th></tr></thead><tbody>';
+    KLUBOVE.forEach(function(k){h+="<tr><td>"+k.Ime+"</td><td>"+k.Kategoria+"</td><td>"+k.Den+"</td><td>"+(k.Mesta-k.Zapisani)+'</td><td><a title="href=/Klubove/Details/'+k.Id+'">Подробно</a></td></tr>';});
+    h+="</tbody></table><p>Общо клубове: "+KLUBOVE.length+"</p>";
+  }else if(R.body==="create"){
+    h+='<h4>Нов клуб</h4>';["Име","Категория","Ръководител","Ден","Места"].forEach(function(f){h+='<span class="fld">'+f+'<i></i></span>';});
+    h+='<span class="pbtn">Запази</span>';
+  }else if(R.body==="details"){
+    var k=R.klub,sv=k.Mesta-k.Zapisani;
+    h+="<h4>"+k.Ime+"</h4><dl><dt>Категория</dt><dd>"+k.Kategoria+"</dd><dt>Ръководител</dt><dd>"+k.Rakovoditel+"</dd><dt>Ден</dt><dd>"+k.Den+"</dd><dt>Свободни места</dt><dd>"+(sv>0?sv+" от "+k.Mesta:'<span class="red">няма – всички '+k.Mesta+" места са заети</span>")+"</dd></dl><p><a>← Към всички клубове</a></p>";
+  }
+  return h+"</div>";
+}
+
+/* ---------- стъпки ---------- */
+var LIS=[].slice.call($("stages").children);
+function clearStages(){LIS.forEach(function(li){li.className="";li.querySelector(".d").innerHTML="";});$("rh").innerHTML="<span>—</span>";$("rb").innerHTML="";$("stepinfo").textContent="";}
+function showStep(i){
+  var s=run.R.stages[i],li=LIS[i];
+  LIS.forEach(function(x){x.classList.remove("now");});
+  if(s.skip){li.className="skip";}
+  else{li.querySelector(".d").innerHTML=s.h;li.className=s.stop?"stop":(i===6?"done":"now");}
+  for(var k=0;k<i;k++){if(!LIS[k].classList.contains("stop")&&!LIS[k].classList.contains("skip"))LIS[k].classList.add("done");}
+}
+function advance(){
+  if(!run)return;
+  // след спиране: прескочи до отговора
+  if(run.R.stopAt>=0&&run.step>run.R.stopAt&&run.step<6){for(var i=run.step;i<6;i++){run.step=i;showStep(i);}run.step=6;}
+  showStep(run.step);
+  run.step++;
+  $("stepinfo").textContent="Етап "+Math.min(run.step,7)+" от 7";
+  if(run.step>=7)complete();
+}
+function complete(){
+  var R=run.R;
+  $("next").disabled=true;$("all").disabled=true;
+  var cls=R.code===200?"ok":"bad";
+  $("rh").innerHTML='<span><b class="'+cls+'">'+R.txt+"</b></span><span>GET "+esc(R.path)+"</span>";
+  $("rb").innerHTML=body(R);
+  if(R.code===500)S.saw500=true;
+  evaluate(R);
+  run=null;
+}
+function send(path){
+  path=(path||"").trim()||"/";
+  $("url").value=path.charAt(0)==="/"?path:"/"+path;
+  clearStages();
+  run={R:simulate($("url").value),step:0};
+  $("next").disabled=false;$("all").disabled=false;
+  advance();
+  $("next").focus();
+}
+
+/* ---------- мисии: изобразяване ---------- */
+function renderCode(){
+  var r='';
+  if(S.custom!==undefined){
+    r+='<span class="hl">app.MapControllerRoute(\n    name: "klub",\n    pattern: "<input id="pat" aria-label="Шаблон на маршрута klub" value="'+esc(S.custom)+'" placeholder="шаблон">",\n    defaults: new { controller = "Klubove", action = "Details" });</span>\n\n';
+  }
+  r+='app.MapControllerRoute(\n    name: "default",\n    pattern: "{controller=Home}/{action=Index}/{id?}");';
+  $("routesCode").innerHTML=r;
+  var retLine;
+  if(MISSIONS[store.cur].setup&&S.ret!==undefined&&store.cur===6){
+    retLine='<span class="hl">return <select id="ret" aria-label="Ред с return">'+
+      '<option value="list"'+(S.ret==="list"?" selected":"")+'>View(KluboveDanni.VsichkiKlubove())</option>'+
+      '<option value="none"'+(S.ret==="none"?" selected":"")+'>View()</option>'+
+      '<option value="klub"'+(S.ret==="klub"?" selected":"")+'>View(klub)</option></select>;</span>';
+  }else retLine='return View(klub);';
+  $("ctrlCode").innerHTML='<span class="k">public</span> IActionResult Details(<span class="k">int</span> id)\n{\n    Klub? klub = KluboveDanni.NamiPoId(id);\n    <span class="k">if</span> (klub == <span class="k">null</span>)\n    {\n        <span class="k">return</span> NotFound();\n    }\n    '+retLine+'\n}';
+  var f='<li class="dir">Views/Home/</li><li>Index.cshtml</li><li>Privacy.cshtml</li><li class="dir">Views/Klubove/</li><li>Index.cshtml</li>';
+  f+=S.viewMissing?'<li><span class="miss">Details.cshtml</span><button type="button" id="restore">Възстанови</button></li>':'<li>Details.cshtml</li>';
+  f+='<li>Create.cshtml</li><li class="dir">Views/Shared/</li><li>_Layout.cshtml</li><li>Error.cshtml</li>';
+  $("files").innerHTML=f;
+  var pat=$("pat");if(pat)pat.addEventListener("input",function(){S.custom=pat.value;});
+  var sel=$("ret");if(sel)sel.addEventListener("change",function(){S.ret=sel.value;});
+  var rs=$("restore");if(rs)rs.addEventListener("click",function(){S.viewMissing=false;renderCode();msg("info","Файлът <code>Details.cshtml</code> е възстановен. Изпрати заявката отново.");});
+}
+function msg(cls,h){var m=$("mfb");m.className="fb "+cls;m.innerHTML=h;}
+function loadMission(i){
+  store.cur=i;save();
+  var M=MISSIONS[i];
+  S={predicted:store.done.indexOf(i)>=0,saw500:false};
+  if(M.setup)M.setup(S);
+  $("mission").value=String(i);
+  $("mt").textContent="Мисия "+M.t;
+  $("mtext").innerHTML=M.text;
+  $("pq").innerHTML=M.q;
+  $("hint").innerHTML=M.hint;$("hintbox").open=false;
+  var pc=$("pchoices");pc.innerHTML="";$("pfb").className="fb";$("pfb").innerHTML="";
+  var red=M.ch.map(function(c,ci){return ci;});
+  for(var k=red.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var tmp=red[k];red[k]=red[j];red[j]=tmp;}
+  var ch=red.map(function(ci){return M.ch[ci];});
+  ch.forEach(function(c,ci){
+    var b=document.createElement("button");b.type="button";b.innerHTML=c[0];b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+      [].forEach.call(pc.children,function(x){x.disabled=true;});
+      b.setAttribute("aria-pressed","true");b.classList.add(c[1]?"right":"wrong");
+      if(!c[1]){[].forEach.call(pc.children,function(x,xi){if(ch[xi][1]){x.classList.add("right");x.setAttribute("aria-pressed","true");}});}
+      if(store.pred[i]===undefined){store.pred[i]=!!c[1];save();}
+      $("pfb").className="fb "+(c[1]?"ok":"bad");
+      $("pfb").innerHTML=(c[1]?"Точно така. ":"Не съвсем. ")+M.why+" Сега провери в симулатора.";
+      S.predicted=true;$("lock").hidden=true;
+    });
+    pc.appendChild(b);
+  });
+  if(S.predicted){[].forEach.call(pc.children,function(x,xi){x.disabled=true;if(ch[xi][1]){x.classList.add("right");x.setAttribute("aria-pressed","true");}});}
+  $("lock").hidden=S.predicted;
+  var qk=$("quick");qk.innerHTML="";
+  M.quick.forEach(function(u){var b=document.createElement("button");b.type="button";b.textContent=u;b.addEventListener("click",function(){if(!$("lock").hidden)return;send(u);});qk.appendChild(b);});
+  $("url").value=i===0?"/":"";
+  msg("",store.done.indexOf(i)>=0?"":"");
+  if(store.done.indexOf(i)>=0)msg("ok","✓ Мисията е изпълнена. Можеш да експериментираш свободно.");
+  run=null;$("next").disabled=true;$("all").disabled=true;clearStages();
+  renderCode();
+  $("danni").innerHTML=KLUBOVE.map(function(k){return k.Id+" – "+k.Ime;}).join(" · ");
+}
+function evaluate(R){
+  var i=store.cur,M=MISSIONS[i];
+  if(M.check(R,S)){
+    if(store.done.indexOf(i)<0){store.done.push(i);save();}
+    msg("ok","✓ "+M.ok+(i<MISSIONS.length-1?' <br><button type="button" class="btn" id="nextm" style="margin-top:6px">Следваща мисия →</button>':""));
+    var nb=$("nextm");if(nb)nb.addEventListener("click",function(){loadMission(i+1);});
+  }else if(store.done.indexOf(i)<0){
+    var t="Отговор <strong>"+R.txt+"</strong>. ";
+    if(i===5&&R.code===500&&S.viewMissing)t+="Прочети кои места са претърсени, после натисни „Възстанови“ до файла и изпрати отново.";
+    else if(i===6&&R.code===500)t+="Прочети съобщението и избери друг ред в жълтото поле.";
+    else if(i===7&&S.custom!==undefined&&!S.custom.trim())t+="Шаблонът на маршрута <code>klub</code> е празен.";
+    else if(i===7&&R.code===200&&R.route==="klub"){
+      if(!/^\/klub\/3\/?$/i.test(R.path))t+="Маршрутът <code>klub</code> работи, но задачата е точно адресът <code>/klub/3</code>.";
+      else t+="Новият адрес работи, но маршрутът <code>klub</code> е твърде общ: "+mission8(R).problems.join("; ")+". Направи шаблона по-конкретен.";
+    }
+    else t+="Това още не е целта на мисията – прочети задачата и опитай друг адрес.";
+    msg("info",t);
+  }
+  updProgress();
+}
+function updProgress(){
+  $("progress").textContent=store.done.length+"/"+MISSIONS.length+" изпълнени";
+  [].forEach.call($("mission").options,function(o,oi){o.textContent=(store.done.indexOf(oi)>=0?"✓ ":"")+MISSIONS[oi].t;});
+  $("final").hidden=store.done.length<MISSIONS.length;
+  var verni=0,greshni=[];
+  MISSIONS.forEach(function(M,mi){if(store.pred[mi]===true)verni++;else if(store.pred[mi]===false)greshni.push(M.t);});
+  $("fdone").textContent=store.done.length+"/"+MISSIONS.length;
+  $("fpred").textContent=verni+"/"+MISSIONS.length;
+  $("fadv").innerHTML=greshni.length?"Прегледай отново в урока темите от мисиите с грешна прогноза: "+greshni.map(esc).join("; ")+".":"Всички прогнози са верни от първия опит.";
+}
+
+/* ---------- събития ---------- */
+MISSIONS.forEach(function(M,i){var o=document.createElement("option");o.value=String(i);o.textContent=M.t;$("mission").appendChild(o);});
+$("mission").addEventListener("change",function(){loadMission(parseInt(this.value,10));});
+$("form").addEventListener("submit",function(e){e.preventDefault();if(!$("lock").hidden)return;send($("url").value);});
+$("next").addEventListener("click",advance);
+$("all").addEventListener("click",function(){while(run)advance();});
+$("reset").addEventListener("click",function(){store={done:[],cur:0,pred:{}};save();updProgress();loadMission(0);});
+$("fs").addEventListener("click",function(){
+  var d=document.documentElement;
+  if(!document.fullscreenElement){if(d.requestFullscreen)d.requestFullscreen().catch(function(){});}
+  else if(document.exitFullscreen)document.exitFullscreen();
+});
+document.addEventListener("fullscreenchange",function(){$("fs").textContent=document.fullscreenElement?"✕ Изход от цял екран":"⛶ Цял екран";});
+updProgress();
+loadMission(Math.min(store.cur||0,MISSIONS.length-1));
+})();
+</script>
+</body>
+</html>

@@ -15,12 +15,14 @@
 | Протокол „„Моят клас“ на телефон“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 6](../praktika/razdel-2/uprazhnenie-06-adaptivno.md) | [Word](protokol-06-adaptivno.docx) |
 | Протокол „„Задачите на класа“ с JavaScript“ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 7](../praktika/razdel-2/uprazhnenie-07-javascript.md) | [Word](protokol-07-javascript.docx) |
 | Протокол „„Галерията на класа““ – за попълване на компютър | [Учебна практика, Раздел 2, Упражнение 8](../praktika/razdel-2/uprazhnenie-08-dom.md) | [Word](protokol-08-dom.docx) |
+| Протокол „„Училищни клубове“ – първото MVC приложение“ – за попълване на компютър | [Учебна практика, Раздел 3, Упражнение 1](../praktika/razdel-3/uprazhnenie-01-mvc.md) | [Word](protokol-r3-01-mvc.docx) |
 
 ## Програми
 
 | Програма | За какво се използва | Къде |
 |---|---|---|
 | **Visual Studio 2026** с работното натоварване *.NET desktop development* и **.NET 10** | Конзолни приложения и Windows Forms на C# | Упражнения 3, 4, 5 и 6 и практическият проект от Раздел 1 |
+| **Visual Studio 2026** с работното натоварване *ASP.NET and web development* и **.NET 10** | Уеб приложения с ASP.NET Core MVC | Упражненията от Раздел 3 |
 | **Visual Studio Code** | Писане на HTML и CSS | Упражнения от Раздел 2 |
 | **Postman** | Изпращане и анализ на HTTP заявки без програмиране | Упражнение 2 от Раздел 1 |
 | **Command Prompt (CMD)** | Мрежови команди `ipconfig`, `nslookup`, `ping`, `tracert` | Упражнение 1 от Раздел 1 |
